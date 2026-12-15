@@ -1,8 +1,9 @@
 // FinRecon AI
 import axios from "axios";
 
-// Local Backend URL (override via frontend/.env VITE_API_URL for production)
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+// Production Render Backend URL (override via VITE_API_URL; trailing slashes stripped)
+const RAW_API_URL = import.meta.env.VITE_API_URL || "https://clearledger-kxma.onrender.com";
+const API_BASE_URL = RAW_API_URL.trim().replace(/\/+$/, "");
 
 console.info("[FinRecon AI] API Base URL:", API_BASE_URL);
 const apiClient = axios.create({
@@ -11,6 +12,14 @@ const apiClient = axios.create({
     "Content-Type": "application/json",
   },
   timeout: 30000,
+});
+
+// Prevent accidental double slashes when joining API paths
+apiClient.interceptors.request.use((config) => {
+  if (config.url) {
+    config.url = "/" + config.url.replace(/^\/+/, "");
+  }
+  return config;
 });
 
 // ==========================================

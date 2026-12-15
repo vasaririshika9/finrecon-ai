@@ -5,7 +5,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recha
 export default function ReconciliationChart({ data }) {
   if (!data) {
     return (
-      <div className="h-64 flex items-center justify-center text-slate-500">
+      <div className="h-64 flex items-center justify-center text-ink-muted">
         No reconciliation data available
       </div>
     );
@@ -31,8 +31,8 @@ export default function ReconciliationChart({ data }) {
   ].filter(item => item.value > 0);
 
   return (
-    <div className="bg-dark-800 p-6 rounded-xl border border-dark-700 shadow-lg h-96 flex flex-col">
-      <h3 className="text-lg font-semibold text-white mb-2">Reconciliation Distribution</h3>
+    <div className="bg-dark-800 p-6 rounded-xl border border-dark-700 shadow-lg h-96 flex flex-col transition-colors">
+      <h3 className="text-lg font-semibold text-ink mb-2">Reconciliation Distribution</h3>
       <div className="flex-1 w-full min-h-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -49,10 +49,10 @@ export default function ReconciliationChart({ data }) {
             </Pie>
             <Tooltip
               contentStyle={{
-                backgroundColor: '#1e293b',
-                borderColor: '#334155',
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-color)',
                 borderRadius: '8px',
-                color: '#fff',
+                color: 'var(--text-primary)',
               }}
             />
             <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />

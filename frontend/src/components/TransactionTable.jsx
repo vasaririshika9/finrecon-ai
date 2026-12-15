@@ -6,8 +6,8 @@ export default function TransactionTable({ data = [] }) {
   return (
     <div className="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden shadow-lg">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-slate-300">
-          <thead className="bg-dark-700 text-slate-200 uppercase text-xs font-semibold">
+        <table className="w-full text-left text-sm text-ink-muted">
+          <thead className="bg-dark-700 text-ink uppercase text-xs font-semibold">
             <tr>
               <th className="px-6 py-4">Txn ID</th>
               <th className="px-6 py-4">Vendor</th>
@@ -43,10 +43,10 @@ export default function TransactionTable({ data = [] }) {
               return (
                 <tr key={i} className="hover:bg-dark-700/50 transition-colors">
                   <td className="px-6 py-4 font-mono text-xs text-brand-blue font-medium">{txnId}</td>
-                  <td className="px-6 py-4 font-medium text-white">{vendor}</td>
-                  <td className="px-6 py-4 font-mono text-slate-200">₹{lAmt}</td>
-                  <td className="px-6 py-4 text-slate-300">{bankVendor}</td>
-                  <td className="px-6 py-4 font-mono text-slate-200">₹{bAmt}</td>
+                  <td className="px-6 py-4 font-medium text-ink">{vendor}</td>
+                  <td className="px-6 py-4 font-mono text-ink">₹{lAmt}</td>
+                  <td className="px-6 py-4 text-ink-muted">{bankVendor}</td>
+                  <td className="px-6 py-4 font-mono text-ink">₹{bAmt}</td>
                   <td className="px-6 py-4">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusColor}`}>
                       {status}
@@ -70,7 +70,7 @@ export default function TransactionTable({ data = [] }) {
           </tbody>
         </table>
         {data.length === 0 && (
-          <div className="p-8 text-center text-slate-500">
+          <div className="p-8 text-center text-ink-muted">
             No transactions found.
           </div>
         )}

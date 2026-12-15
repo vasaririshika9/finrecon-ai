@@ -27,7 +27,7 @@ export default function AIInsights() {
       <div className="lg:col-span-2 space-y-6">
         <div className="bg-dark-800 p-6 rounded-xl border border-dark-700 shadow-lg">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <h2 className="text-xl font-bold text-ink flex items-center gap-2">
               <Lightbulb className="text-yellow-400" /> Automated Financial Insights
             </h2>
             <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
@@ -45,7 +45,7 @@ export default function AIInsights() {
               <h4 className="text-brand-blue font-semibold mb-1 flex items-center gap-2 text-sm">
                 <TrendingDown size={16} /> Recurring Amount Discrepancies
               </h4>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-ink-muted leading-relaxed">
                 Detected <strong>{amtCount} amount mismatches</strong> predominantly across cloud infrastructure vendors (e.g., Microsoft Azure, AWS, Google Cloud). This indicates discrepancies between quoted ledger estimates and actual post-tax debit statements.
               </p>
             </div>
@@ -55,7 +55,7 @@ export default function AIInsights() {
               <h4 className="text-green-400 font-semibold mb-1 flex items-center gap-2 text-sm">
                 <Target size={16} /> NLP Fuzzy Vendor Normalization
               </h4>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-ink-muted leading-relaxed">
                 The RapidFuzz heuristic engine successfully resolved <strong>{fuzzyCount} vendor name variations</strong> (such as <code>AMAZON PAY INDIA</code> &rarr; <code>Amazon India</code> and <code>MS AZURE SERVICES</code> &rarr; <code>Microsoft Azure</code>) with confidence scores between 75% and 94%.
               </p>
             </div>
@@ -65,7 +65,7 @@ export default function AIInsights() {
               <h4 className="text-purple-400 font-semibold mb-1 flex items-center gap-2 text-sm">
                 <ShieldCheck size={16} /> Honest Controller Reporting
               </h4>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-ink-muted leading-relaxed">
                 Overall match rate stands at <strong>{matchRate}%</strong> ({exactCount + fuzzyCount} matches). Rather than falsely claiming 100% resolution, <strong>{missingCount} missing bank records</strong> and unresolved entries are isolated for accounting audit compliance.
               </p>
             </div>
@@ -74,8 +74,8 @@ export default function AIInsights() {
 
         {/* Actionable Recommendations */}
         <div className="bg-dark-800 p-6 rounded-xl border border-dark-700 shadow-lg">
-          <h3 className="text-lg font-semibold text-white mb-3">Auditor Recommendations</h3>
-          <ul className="space-y-2.5 text-sm text-slate-300 list-disc list-inside">
+          <h3 className="text-lg font-semibold text-ink mb-3">Auditor Recommendations</h3>
+          <ul className="space-y-2.5 text-sm text-ink-muted list-disc list-inside">
             <li>Review vendor statements for AWS and Microsoft Azure where currency conversion differences of ~₹150 to ₹250 occurred.</li>
             <li>Inquire with bank regarding potential delayed clearing on 3 transactions with date gaps between 6 and 10 days.</li>
             <li>Automate rule creation for verified fuzzy patterns to improve future first-pass match efficiency.</li>

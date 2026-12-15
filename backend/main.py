@@ -43,11 +43,33 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Enable CORS for frontend applications
+DEFAULT_ALLOWED_ORIGINS = [
+    "https://finrecon-ai-beryl.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+
+def _get_allowed_origins() -> List[str]:
+    """Build normalized CORS allowlist from env vars plus production & local defaults."""
+    raw_origins = os.getenv("ALLOWED_ORIGINS", "")
+    frontend_url = os.getenv("FRONTEND_URL", "")
+    origins: List[str] = []
+    for item in [*(raw_origins.split(",") if raw_origins else []), frontend_url]:
+        cleaned = item.strip().rstrip("/")
+        if cleaned and cleaned not in origins:
+            origins.append(cleaned)
+    for default_origin in DEFAULT_ALLOWED_ORIGINS:
+        if default_origin not in origins:
+            origins.append(default_origin)
+    return origins
+
+
+# Enable CORS for production Vercel frontend and local Vite dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
+    allow_origins=_get_allowed_origins(),
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )

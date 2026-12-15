@@ -1,6 +1,13 @@
 # FinRecon AI – Autonomous AI Finance Controller
 
-##  Overview of FinRecon AI 
+> Autonomous AI Finance Controller for multi-source reconciliation.
+
+## Live Deployments
+- **Frontend (Vercel):** https://finrecon-ai-beryl.vercel.app
+- **Backend API (Render):** https://clearledger-kxma.onrender.com
+- **API Docs (Swagger):** https://clearledger-kxma.onrender.com/docs
+
+## Overview of FinRecon AI 
 
 FinRecon AI is an AI-powered financial reconciliation platform designed to automate the comparison and validation of financial transactions across multiple data sources.
 
@@ -301,6 +308,29 @@ Flags duplicate transactions to prevent the same record from being incorrectly m
 | POST   | `/ask`           | Ask the AI Finance Assistant        |
 
 ![API Endpoints Screenshot](screenshots/api_endpoints.png)
+
+### Production API Quick Check (`curl`)
+```bash
+curl https://clearledger-kxma.onrender.com/health
+curl -X POST https://clearledger-kxma.onrender.com/reconcile
+curl https://clearledger-kxma.onrender.com/summary
+```
+
+### Environment Variables
+
+**Backend (`backend/.env`)**
+```env
+OPENAI_API_KEY=sk-your-openai-api-key-here
+APP_ENV=development
+APP_PORT=8000
+FRONTEND_URL=https://finrecon-ai-beryl.vercel.app
+ALLOWED_ORIGINS=https://finrecon-ai-beryl.vercel.app,http://localhost:5173,http://127.0.0.1:5173
+```
+
+**Frontend (`frontend/.env`)**
+```env
+VITE_API_URL=https://clearledger-kxma.onrender.com
+```
 
 
 # Installation

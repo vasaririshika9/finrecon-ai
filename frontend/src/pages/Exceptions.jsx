@@ -73,14 +73,14 @@ export default function Exceptions() {
             <p className="text-red-400 text-sm font-semibold">
               Autonomous Exception Quarantine
             </p>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-ink-muted mt-0.5">
               These {data.length} transactions have discrepancies exceeding tolerance limits and have been flagged for manual finance controller review.
             </p>
           </div>
         </div>
         <button
           onClick={fetchExceptions}
-          className="flex items-center gap-2 bg-dark-800 hover:bg-dark-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium border border-dark-700 transition-colors"
+          className="flex items-center gap-2 bg-dark-800 hover:bg-dark-700 text-ink-muted hover:text-ink px-3 py-1.5 rounded-lg text-xs font-medium border border-dark-700 transition-colors"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
         </button>
@@ -90,7 +90,7 @@ export default function Exceptions() {
       {loading ? (
         <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-dark-800 rounded-xl border border-dark-700">
           <Loader2 className="animate-spin text-brand-blue" size={36} />
-          <span className="text-sm text-slate-400">Auditing exceptions...</span>
+          <span className="text-sm text-ink-muted">Auditing exceptions...</span>
         </div>
       ) : (
         <ExceptionTable data={data} />

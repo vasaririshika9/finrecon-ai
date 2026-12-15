@@ -47,28 +47,28 @@ export default function Reconciliation() {
       {/* Top Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-dark-800 p-6 rounded-xl border border-dark-700 shadow-lg">
         <div>
-          <h2 className="text-xl font-bold text-white">Reconciliation Hub</h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <h2 className="text-xl font-bold text-ink">Reconciliation Hub</h2>
+          <p className="text-sm text-ink-muted mt-1">
             Displaying {filteredData.length} of {data.length} transactions.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 text-slate-400" size={16} />
+            <Search className="absolute left-3 top-2.5 text-ink-muted" size={16} />
             <input 
               type="text" 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search vendor or ID..." 
-              className="bg-dark-900 border border-dark-700 rounded-lg pl-9 pr-4 py-2 text-sm text-white focus:border-brand-blue outline-none placeholder:text-slate-500 w-52"
+              className="bg-dark-900 border border-dark-700 rounded-lg pl-9 pr-4 py-2 text-sm text-ink focus:border-brand-blue outline-none placeholder:text-ink-muted w-52"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-sm text-white focus:border-brand-blue outline-none"
+            className="bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-sm text-ink focus:border-brand-blue outline-none"
           >
             <option value="ALL">All Statuses</option>
             <option value="MATCHED">Matched Only</option>
@@ -82,7 +82,7 @@ export default function Reconciliation() {
 
           <button
             onClick={fetchData}
-            className="p-2 bg-dark-700 hover:bg-dark-600 text-slate-300 rounded-lg border border-dark-600 transition-colors"
+            className="p-2 bg-dark-700 hover:bg-dark-600 text-ink-muted hover:text-ink rounded-lg border border-dark-600 transition-colors"
             title="Refresh transactions"
           >
             <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
@@ -94,13 +94,13 @@ export default function Reconciliation() {
       <div className="flex gap-4">
         <div className="flex items-center gap-2 bg-dark-800 px-4 py-2 rounded-lg border border-dark-700 text-sm">
           <CheckCircle2 size={16} className="text-green-400" />
-          <span className="text-slate-400">Total Matched:</span>
-          <strong className="text-white">{matchedCount}</strong>
+          <span className="text-ink-muted">Total Matched:</span>
+          <strong className="text-ink">{matchedCount}</strong>
         </div>
         <div className="flex items-center gap-2 bg-dark-800 px-4 py-2 rounded-lg border border-dark-700 text-sm">
           <AlertCircle size={16} className="text-orange-400" />
-          <span className="text-slate-400">Total Exceptions:</span>
-          <strong className="text-white">{exceptionCount}</strong>
+          <span className="text-ink-muted">Total Exceptions:</span>
+          <strong className="text-ink">{exceptionCount}</strong>
         </div>
       </div>
 
@@ -108,7 +108,7 @@ export default function Reconciliation() {
       {loading ? (
         <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-dark-800 rounded-xl border border-dark-700">
           <Loader2 className="animate-spin text-brand-blue" size={36} />
-          <span className="text-sm text-slate-400">Loading reconciliation results...</span>
+          <span className="text-sm text-ink-muted">Loading reconciliation results...</span>
         </div>
       ) : (
         <TransactionTable data={filteredData} />

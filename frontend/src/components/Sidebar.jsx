@@ -12,10 +12,10 @@ export default function Sidebar() {
   ];
 
   return (
-    <div className="w-64 bg-dark-800 h-screen fixed left-0 top-0 border-r border-dark-700 flex flex-col">
+    <div className="w-64 bg-dark-800 h-screen fixed left-0 top-0 border-r border-dark-700 flex flex-col transition-colors">
       <div className="p-6">
         <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-blue to-brand-purple">FINRECON AI</h1>
-        <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider font-semibold">Autonomous Controller</p>
+        <p className="text-xs text-ink-muted mt-1 uppercase tracking-wider font-semibold">Autonomous Controller</p>
       </div>
       <nav className="flex-1 mt-6 px-4 space-y-2">
         {links.map((link) => {
@@ -26,7 +26,7 @@ export default function Sidebar() {
               to={link.path}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                  isActive ? 'bg-brand-blue/10 text-brand-blue border border-brand-blue/20' : 'text-slate-400 hover:bg-dark-700 hover:text-white'
+                  isActive ? 'bg-brand-blue/10 text-brand-blue border border-brand-blue/20' : 'text-ink-muted hover:bg-dark-700 hover:text-ink'
                 }`
               }
             >

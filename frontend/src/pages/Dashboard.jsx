@@ -76,8 +76,8 @@ export default function Dashboard() {
       {/* Top Banner & Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between bg-dark-800 p-6 rounded-xl border border-dark-700 shadow-lg gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white mb-1">Welcome to FinRecon AI</h2>
-          <p className="text-slate-400 text-sm">
+          <h2 className="text-2xl font-bold text-ink mb-1">Welcome to FinRecon AI</h2>
+          <p className="text-ink-muted text-sm">
             Autonomous multi-source financial transaction reconciliation controller.
           </p>
           {actionMessage && (
@@ -94,14 +94,14 @@ export default function Dashboard() {
           <button
             onClick={handleGenerate}
             disabled={loading}
-            className="flex items-center gap-2 bg-dark-700 hover:bg-dark-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors border border-dark-600 disabled:opacity-50 text-sm"
+            className="flex items-center gap-2 bg-dark-700 hover:bg-dark-600 text-ink px-4 py-2.5 rounded-lg font-medium transition-colors border border-dark-600 disabled:opacity-50 text-sm"
           >
             <Database size={18} /> Generate Data
           </button>
           <button
             onClick={handleReconcile}
             disabled={loading}
-            className="flex items-center gap-2 bg-brand-blue hover:bg-blue-500 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-brand-blue/20 disabled:opacity-50 text-sm"
+            className="flex items-center gap-2 bg-brand-blue hover:bg-brand-hover text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-brand-blue/20 disabled:opacity-50 text-sm"
           >
             {loading ? <RefreshCw className="animate-spin" size={18} /> : <Play size={18} />} Run Reconciliation
           </button>
@@ -150,14 +150,14 @@ export default function Dashboard() {
 
             <div className="lg:col-span-2 bg-dark-800 p-6 rounded-xl border border-dark-700 shadow-lg flex flex-col justify-between">
               <div>
-                <h3 className="text-lg font-semibold text-white mb-4">Controller Audit Summary</h3>
-                <div className="space-y-3 text-slate-300 text-sm">
+                <h3 className="text-lg font-semibold text-ink mb-4">Controller Audit Summary</h3>
+                <div className="space-y-3 text-ink-muted text-sm">
                   <div className="flex items-center justify-between p-3 bg-dark-900 rounded-lg border border-dark-700">
                     <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
                       Exact Matches (100% confidence):
                     </span>
-                    <strong className="text-white">{metrics.exact_matches ?? 0}</strong>
+                    <strong className="text-ink">{metrics.exact_matches ?? 0}</strong>
                   </div>
 
                   <div className="flex items-center justify-between p-3 bg-dark-900 rounded-lg border border-dark-700">
@@ -165,7 +165,7 @@ export default function Dashboard() {
                       <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
                       Fuzzy Vendor Matches (75-94% confidence):
                     </span>
-                    <strong className="text-white">{metrics.fuzzy_matches ?? 0}</strong>
+                    <strong className="text-ink">{metrics.fuzzy_matches ?? 0}</strong>
                   </div>
 
                   <div className="flex items-center justify-between p-3 bg-dark-900 rounded-lg border border-dark-700">
@@ -211,7 +211,7 @@ export default function Dashboard() {
               </div>
 
               <div className="mt-4 p-4 bg-dark-900/80 rounded-lg border border-dark-700">
-                <p className="text-xs text-slate-400 italic">
+                <p className="text-xs text-ink-muted italic">
                   "FinRecon AI operates on an honest reconciliation policy: unresolved transactions and discrepancies are explicitly separated from verified matches for human controller audit."
                 </p>
               </div>
@@ -222,15 +222,15 @@ export default function Dashboard() {
 
       {/* Empty State */}
       {!metrics && !loading && (
-        <div className="h-72 flex flex-col items-center justify-center border-2 border-dashed border-dark-700 rounded-xl text-slate-500 p-8 text-center bg-dark-800/50">
+        <div className="h-72 flex flex-col items-center justify-center border-2 border-dashed border-dark-700 rounded-xl text-ink-muted p-8 text-center bg-dark-800/50">
           <Database size={48} className="mb-4 text-brand-blue opacity-40" />
-          <h4 className="text-white font-medium mb-1">No Reconciliation Batch Loaded</h4>
-          <p className="text-sm max-w-md text-slate-400 mb-4">
+          <h4 className="text-ink font-medium mb-1">No Reconciliation Batch Loaded</h4>
+          <p className="text-sm max-w-md text-ink-muted mb-4">
             Click <strong>Generate Data</strong> to populate internal ledger and statements, then click <strong>Run Reconciliation</strong> to view real-time matching metrics.
           </p>
           <button
             onClick={handleReconcile}
-            className="flex items-center gap-2 bg-brand-blue hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+            className="flex items-center gap-2 bg-brand-blue hover:bg-brand-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
           >
             <Play size={16} /> Run First Reconciliation
           </button>
