@@ -1,13 +1,10 @@
 // FinRecon AI
 import axios from "axios";
 
-// Production Backend URL
-// const API_BASE_URL = "https://finrecon-ai-backend.onrender.com";
-const API_BASE_URL = import.meta.env.VITE_API_URL || "https://finrecon-ai-backend.onrender.com";
-// const API_URL =
-//   import.meta.env.VITE_API_URL || "https://finrecon-ai-backend.onrender.com";
+// Local Backend URL (override via frontend/.env VITE_API_URL for production)
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
-console.log("API URL:", API_BASE_URL);
+console.info("[FinRecon AI] API Base URL:", API_BASE_URL);
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -27,10 +24,9 @@ const fallbackMetrics = {
   matched_records: 48,
   amount_mismatches: 4,
   date_mismatches: 3,
-  missing_bank_records: 3,
-  duplicate_records: 2,
-  unresolved_exceptions: 5,
-  human_review_required: 5,
+  missing_records: 3,
+  duplicates: 2,
+  unresolved_exceptions: 2,
   match_rate: 80.0,
 };
 
@@ -62,13 +58,39 @@ export const api = {
     }
   },
 
+  getSummary: async () => {
+    try {
+      const res = await apiClient.get("/summary");
+      return { ...res.data, is_fallback: false };
+    } catch (error) {
+      console.warn(
+        `[FinRecon AI] Backend unreachable at ${API_BASE_URL}/summary. Falling back to offline mock metrics.`,
+        error?.message || error
+      );
+      return {
+        metrics: fallbackMetrics,
+        summary: fallbackMetrics,
+        is_fallback: true,
+        message: "Offline mock mode: could not reach local backend.",
+      };
+    }
+  },
+
   runReconciliation: async () => {
     try {
       const res = await apiClient.post("/reconcile");
-      return res.data;
+      return { ...res.data, is_fallback: false };
     } catch (error) {
-      console.error("Reconciliation error:", error);
-      return { metrics: fallbackMetrics };
+      console.warn(
+        `[FinRecon AI] Backend unreachable at ${API_BASE_URL}/reconcile. Falling back to offline mock metrics.`,
+        error?.message || error
+      );
+      return {
+        metrics: fallbackMetrics,
+        summary: fallbackMetrics,
+        is_fallback: true,
+        message: "Offline mock mode: reconciliation ran against fallback metrics.",
+      };
     }
   },
 

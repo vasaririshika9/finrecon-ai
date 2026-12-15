@@ -70,6 +70,14 @@ class ReconcileResponse(BaseModel):
     exceptions_saved_to: str
 
 
+class SummaryResponse(BaseModel):
+    """Cached summary metrics response loaded from reconciliation_results.json."""
+    message: str
+    metrics: MetricsResponse
+    summary: MetricsResponse
+    cached: bool = True
+
+
 class GenerateDataResponse(BaseModel):
     """Response returned by data generator endpoint."""
     message: str

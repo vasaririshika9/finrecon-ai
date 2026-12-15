@@ -1,5 +1,5 @@
 // FinRecon AI
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Database, Play, RefreshCw, FileText, CheckSquare, AlertTriangle, HelpCircle } from 'lucide-react';
 import MetricCard from '../components/MetricCard';
 import ReconciliationChart from '../components/ReconciliationChart';
@@ -9,6 +9,23 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState(null);
   const [metrics, setMetrics] = useState(null);
+  const [isFallback, setIsFallback] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    api.getSummary().then((data) => {
+      if (!mounted) return;
+      const m = data.metrics || data.summary;
+      if (m) setMetrics(m);
+      setIsFallback(Boolean(data.is_fallback));
+      if (data.is_fallback) {
+        setActionMessage('Offline fallback active: backend unreachable, showing mock metrics.');
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleGenerate = async () => {
     setLoading(true);
@@ -30,7 +47,12 @@ export default function Dashboard() {
       const data = await api.runReconciliation();
       const m = data.metrics || data.summary;
       setMetrics(m);
-      setActionMessage(`Reconciliation complete! Match rate: ${m.match_rate}%`);
+      setIsFallback(Boolean(data.is_fallback));
+      if (data.is_fallback) {
+        setActionMessage('Offline fallback active: backend unreachable, showing mock metrics.');
+      } else {
+        setActionMessage(`Reconciliation complete! Match rate: ${m.match_rate}%`);
+      }
     } catch (err) {
       setActionMessage('Reconciliation failed. Check backend connection.');
     } finally {
@@ -59,8 +81,12 @@ export default function Dashboard() {
             Autonomous multi-source financial transaction reconciliation controller.
           </p>
           {actionMessage && (
-            <p className="text-xs text-brand-blue font-medium mt-2 bg-brand-blue/10 px-3 py-1 rounded-md border border-brand-blue/20 w-fit">
-              ℹ️ {actionMessage}
+            <p className={`text-xs font-medium mt-2 px-3 py-1 rounded-md border w-fit ${
+              isFallback
+                ? 'text-amber-300 bg-amber-500/10 border-amber-500/30'
+                : 'text-brand-blue bg-brand-blue/10 border-brand-blue/20'
+            }`}>
+              {isFallback ? '⚠️' : 'ℹ️'} {actionMessage}
             </p>
           )}
         </div>
@@ -172,6 +198,14 @@ export default function Dashboard() {
                       Duplicate Bank Entries:
                     </span>
                     <strong className="text-purple-400">{metrics.duplicates ?? 0}</strong>
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 bg-dark-900 rounded-lg border border-dark-700">
+                    <span className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                      Unresolved Exceptions:
+                    </span>
+                    <strong className="text-red-400">{metrics.unresolved_exceptions ?? 0}</strong>
                   </div>
                 </div>
               </div>

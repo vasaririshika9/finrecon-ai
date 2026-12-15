@@ -6,10 +6,12 @@ import { api } from '../services/api';
 
 export default function AIInsights() {
   const [metrics, setMetrics] = useState(null);
+  const [isFallback, setIsFallback] = useState(false);
 
   useEffect(() => {
-    api.runReconciliation().then(res => {
+    api.getSummary().then(res => {
       if (res && res.metrics) setMetrics(res.metrics);
+      if (res && res.is_fallback) setIsFallback(true);
     });
   }, []);
 
@@ -28,8 +30,12 @@ export default function AIInsights() {
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
               <Lightbulb className="text-yellow-400" /> Automated Financial Insights
             </h2>
-            <span className="text-xs text-brand-blue bg-brand-blue/10 px-2.5 py-1 rounded-full border border-brand-blue/20 font-medium">
-              Real-time Controller Analytics
+            <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
+              isFallback
+                ? 'text-amber-300 bg-amber-500/10 border-amber-500/30'
+                : 'text-brand-blue bg-brand-blue/10 border-brand-blue/20'
+            }`}>
+              {isFallback ? 'Offline Fallback Data' : 'Real-time Controller Analytics'}
             </span>
           </div>
 

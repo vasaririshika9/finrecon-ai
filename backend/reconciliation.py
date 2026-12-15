@@ -129,6 +129,34 @@ def get_confidence(status: str, sim_score: float = 100.0) -> float:
         return 35.0
 
 
+def compute_metrics(results: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Compute reconciliation summary metrics from a list of result records."""
+    ledger_results = [r for r in results if r.get("status") != "DUPLICATE"]
+    total_records = len(ledger_results)
+    exact_matches = sum(1 for r in results if r.get("status") == "MATCHED")
+    fuzzy_matches = sum(1 for r in results if r.get("status") == "FUZZY_MATCHED")
+    matched_records = exact_matches + fuzzy_matches
+    amount_mismatches = sum(1 for r in results if r.get("status") == "AMOUNT_MISMATCH")
+    date_mismatches = sum(1 for r in results if r.get("status") == "DATE_MISMATCH")
+    missing_records = sum(1 for r in results if r.get("status") == "MISSING_BANK_RECORD")
+    duplicates = sum(1 for r in results if r.get("status") == "DUPLICATE")
+    unresolved_exceptions = sum(1 for r in results if r.get("status") == "UNRESOLVED")
+    match_rate = round((matched_records / total_records) * 100.0, 2) if total_records else 0.0
+
+    return {
+        "total_records": total_records,
+        "exact_matches": exact_matches,
+        "fuzzy_matches": fuzzy_matches,
+        "matched_records": matched_records,
+        "amount_mismatches": amount_mismatches,
+        "date_mismatches": date_mismatches,
+        "missing_records": missing_records,
+        "duplicates": duplicates,
+        "unresolved_exceptions": unresolved_exceptions,
+        "match_rate": match_rate,
+    }
+
+
 def run_reconciliation() -> Dict[str, Any]:
     """Execute reconciliation across internal ledger, bank statements, and payment gateway."""
     ledger = pd.read_csv(LEDGER_CSV)
@@ -322,29 +350,9 @@ def run_reconciliation() -> Dict[str, Any]:
             })
 
     # Calculate system metrics
-    total_records = len(ledger_rows)
-    exact_matches = sum(1 for r in results if r["status"] == "MATCHED")
-    fuzzy_matches = sum(1 for r in results if r["status"] == "FUZZY_MATCHED")
-    matched_records = exact_matches + fuzzy_matches
-    amount_mismatches = sum(1 for r in results if r["status"] == "AMOUNT_MISMATCH")
-    date_mismatches = sum(1 for r in results if r["status"] == "DATE_MISMATCH")
-    missing_records = sum(1 for r in results if r["status"] == "MISSING_BANK_RECORD")
-    duplicates = sum(1 for r in results if r["status"] == "DUPLICATE")
-    unresolved_exceptions = sum(1 for r in results if r["status"] == "UNRESOLVED")
-    match_rate = round((matched_records / total_records) * 100.0, 2) if total_records else 0.0
-
-    metrics = {
-        "total_records": total_records,
-        "exact_matches": exact_matches,
-        "fuzzy_matches": fuzzy_matches,
-        "matched_records": matched_records,
-        "amount_mismatches": amount_mismatches,
-        "date_mismatches": date_mismatches,
-        "missing_records": missing_records,
-        "duplicates": duplicates,
-        "unresolved_exceptions": unresolved_exceptions,
-        "match_rate": match_rate
-    }
+    metrics = compute_metrics(results)
+    total_records = metrics["total_records"]
+    match_rate = metrics["match_rate"]
 
     exceptions = [r for r in results if r["status"] in EXCEPTION_STATUSES]
 

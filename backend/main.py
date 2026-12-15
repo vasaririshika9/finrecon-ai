@@ -8,6 +8,7 @@ Endpoints:
     GET  /health          - Liveness probe
     POST /generate-data   - Automatically generate synthetic CSV files
     POST /reconcile       - Run full reconciliation engine & save results
+    GET  /summary         - Return cached reconciliation metrics & summary
     GET  /results         - Return complete reconciliation report
     GET  /exceptions      - Return only exceptions requiring review
     POST /ask             - Natural-language financial question answering
@@ -25,6 +26,7 @@ from models import (
     ExceptionRecord,
     MetricsResponse,
     ReconcileResponse,
+    SummaryResponse,
     GenerateDataResponse,
     AskRequest,
     AskResponse,
@@ -131,6 +133,29 @@ def reconcile_endpoint():
     )
 
 
+@app.get("/summary", response_model=SummaryResponse, tags=["Reconciliation"])
+def get_summary_endpoint():
+    """Return cached reconciliation metrics and summary from reconciliation_results.json."""
+    if not os.path.exists(RESULTS_JSON):
+        raise HTTPException(
+            status_code=404,
+            detail="Reconciliation results not found. Please call /reconcile first."
+        )
+    try:
+        from reconciliation import compute_metrics
+        with open(RESULTS_JSON, "r", encoding="utf-8") as f:
+            results = json.load(f)
+        metrics_obj = MetricsResponse(**compute_metrics(results))
+        return SummaryResponse(
+            message="Cached reconciliation summary loaded.",
+            metrics=metrics_obj,
+            summary=metrics_obj,
+            cached=True,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed computing summary: {exc}")
+
+
 @app.get("/results", response_model=List[ReconciliationResult], tags=["Reconciliation"])
 def get_results_endpoint():
     """Return all reconciled transaction records with confidence scores and details."""
@@ -181,7 +206,7 @@ def ask_endpoint(request: AskRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("APP_PORT", 8888))
+    port = int(os.getenv("APP_PORT", 8000))
     print(f"==================================================")
     print(f" Starting FinRecon AI on http://localhost:{port}")
     print(f" Swagger API Docs: http://localhost:{port}/docs")
