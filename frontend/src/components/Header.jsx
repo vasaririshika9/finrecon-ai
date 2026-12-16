@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../services/api';
-import ThemeCustomizer from './ThemeCustomizer';
+import ThemeToggle from './ThemeToggle';
 
 export default function Header() {
   const location = useLocation();
@@ -19,18 +19,28 @@ export default function Header() {
     '/ai-insights': { title: 'AI Insights', desc: 'Intelligent analysis and automated recommendations.' },
   };
   const current = titles[location.pathname] || titles['/'];
+  const isHealthy = status.includes('Operational');
 
   return (
-    <header className="h-20 bg-dark-800 border-b border-dark-700 flex items-center justify-between px-8 sticky top-0 z-20 transition-colors">
+    <header className="h-20 bg-[var(--color-bg-card)] border-b border-[var(--color-border)] flex items-center justify-between px-8 sticky top-0 z-20 transition-colors">
       <div>
-        <h2 className="text-xl font-bold text-ink">{current.title}</h2>
-        <p className="text-sm text-ink-muted">{current.desc}</p>
+        <h2 className="text-xl font-bold text-[var(--color-text-primary)]">{current.title}</h2>
+        <p className="text-sm text-[var(--color-text-secondary)]">{current.desc}</p>
       </div>
       <div className="flex items-center gap-3">
-        <ThemeCustomizer />
-        <div className="flex items-center gap-2 bg-dark-900 px-4 py-2 rounded-full border border-dark-700">
-          <div className={`w-2 h-2 rounded-full ${status.includes('Operational') ? 'bg-green-500 animate-pulse' : 'bg-orange-500'}`}></div>
-          <span className="text-sm font-medium text-ink">{status}</span>
+        <ThemeToggle />
+        <div
+          className={`flex items-center gap-2 px-4 py-2 rounded-full border ${
+            isHealthy
+              ? 'bg-[var(--color-bg-main)] border-[var(--color-border)] text-[var(--color-text-primary)]'
+              : 'bg-[var(--color-accent)] border-[var(--color-border)] text-[var(--color-text-on-accent)]'
+          }`}
+        >
+          <span
+            className="w-2.5 h-2.5 rounded-full animate-pulse border border-[var(--color-border)]"
+            style={{ backgroundColor: isHealthy ? 'var(--color-accent)' : 'var(--color-text-on-accent)' }}
+          ></span>
+          <span className="text-sm font-semibold">{status}</span>
         </div>
       </div>
     </header>

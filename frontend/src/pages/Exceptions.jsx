@@ -25,7 +25,6 @@ export default function Exceptions() {
     fetchExceptions();
   }, []);
 
-  // Compute live counts from exceptions data
   const amtMismatches = data.filter(r => r.status === 'AMOUNT_MISMATCH' || r.issue_type === 'Amount Mismatch').length;
   const dateMismatches = data.filter(r => r.status === 'DATE_MISMATCH' || r.issue_type === 'Date Mismatch').length;
   const missingRecords = data.filter(r => r.status === 'MISSING_BANK_RECORD' || r.issue_type === 'Missing Record').length;
@@ -39,48 +38,46 @@ export default function Exceptions() {
           title="Amount Mismatches"
           value={amtMismatches}
           icon={DollarSign}
-          color="text-orange-400"
-          bg="bg-orange-400/10"
+          tone="warning"
         />
         <MetricCard
           title="Date Mismatches"
           value={dateMismatches}
           icon={Calendar}
-          color="text-yellow-400"
-          bg="bg-yellow-400/10"
+          tone="neutral"
         />
         <MetricCard
           title="Missing Records"
           value={missingRecords}
           icon={FileQuestion}
-          color="text-pink-400"
-          bg="bg-pink-400/10"
+          tone="neutral"
         />
         <MetricCard
           title="Total In Review"
           value={reviewRequired}
           icon={Users}
-          color="text-brand-purple"
-          bg="bg-brand-purple/10"
+          tone="accent"
         />
       </div>
 
       {/* Banner */}
-      <div className="bg-red-500/10 border border-red-500/20 p-4 rounded-xl flex items-center justify-between">
+      <div className="p-4 rounded-xl flex items-center justify-between border border-[var(--color-accent)] bg-[var(--color-bg-card)] shadow-lg">
         <div className="flex items-center gap-3">
-          <span className="text-xl">⚠️</span>
+          <span className="px-2 py-1 rounded-md bg-[var(--color-accent)] text-[var(--color-text-on-accent)] text-sm font-bold">
+            ⚠️
+          </span>
           <div>
-            <p className="text-red-400 text-sm font-semibold">
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">
               Autonomous Exception Quarantine
             </p>
-            <p className="text-xs text-ink-muted mt-0.5">
+            <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
               These {data.length} transactions have discrepancies exceeding tolerance limits and have been flagged for manual finance controller review.
             </p>
           </div>
         </div>
         <button
           onClick={fetchExceptions}
-          className="flex items-center gap-2 bg-dark-800 hover:bg-dark-700 text-ink-muted hover:text-ink px-3 py-1.5 rounded-lg text-xs font-medium border border-dark-700 transition-colors"
+          className="flex items-center gap-2 bg-[var(--color-bg-main)] hover:bg-[var(--color-bg-hover)] text-[var(--color-text-primary)] px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--color-border)] transition-colors"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
         </button>
@@ -88,9 +85,9 @@ export default function Exceptions() {
 
       {/* Table */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-dark-800 rounded-xl border border-dark-700">
-          <Loader2 className="animate-spin text-brand-blue" size={36} />
-          <span className="text-sm text-ink-muted">Auditing exceptions...</span>
+        <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[var(--color-bg-card)] rounded-xl border border-[var(--color-border)]">
+          <Loader2 className="animate-spin text-[var(--color-accent)]" size={36} />
+          <span className="text-sm text-[var(--color-text-secondary)]">Auditing exceptions...</span>
         </div>
       ) : (
         <ExceptionTable data={data} />

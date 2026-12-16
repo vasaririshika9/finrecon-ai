@@ -2,12 +2,41 @@
 import React from 'react';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 
+function getBadgeTokens(status) {
+  if (status === 'MATCHED') {
+    return {
+      backgroundColor: 'var(--badge-matched-bg)',
+      color: 'var(--badge-matched-text)',
+      borderColor: 'var(--badge-matched-border)',
+    };
+  }
+  if (status === 'FUZZY_MATCHED') {
+    return {
+      backgroundColor: 'var(--badge-fuzzy-bg)',
+      color: 'var(--badge-fuzzy-text)',
+      borderColor: 'var(--badge-fuzzy-border)',
+    };
+  }
+  if (status === 'AMOUNT_MISMATCH' || status === 'DATE_MISMATCH') {
+    return {
+      backgroundColor: 'var(--badge-warning-bg)',
+      color: 'var(--badge-warning-text)',
+      borderColor: 'var(--badge-warning-border)',
+    };
+  }
+  return {
+    backgroundColor: 'var(--badge-danger-bg)',
+    color: 'var(--badge-danger-text)',
+    borderColor: 'var(--badge-danger-border)',
+  };
+}
+
 export default function TransactionTable({ data = [] }) {
   return (
-    <div className="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden shadow-lg">
+    <div className="bg-[var(--color-bg-card)] rounded-xl border border-[var(--color-border)] overflow-hidden shadow-lg">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-ink-muted">
-          <thead className="bg-dark-700 text-ink uppercase text-xs font-semibold">
+        <table className="w-full text-left text-sm text-[var(--color-text-secondary)]">
+          <thead className="bg-[var(--color-bg-main)] text-[var(--color-text-primary)] uppercase text-xs font-semibold border-b border-[var(--color-border)]">
             <tr>
               <th className="px-6 py-4">Txn ID</th>
               <th className="px-6 py-4">Vendor</th>
@@ -19,7 +48,7 @@ export default function TransactionTable({ data = [] }) {
               <th className="px-6 py-4">Review</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-dark-700">
+          <tbody className="divide-y divide-[var(--color-border)]">
             {data.map((row, i) => {
               const txnId = row.transaction_id || row.id || `TXN-${i + 1}`;
               const vendor = row.ledger_vendor || row.vendor || 'N/A';
@@ -27,40 +56,40 @@ export default function TransactionTable({ data = [] }) {
               const lAmt = row.ledger_amount != null ? parseFloat(row.ledger_amount).toFixed(2) : '—';
               const bAmt = row.bank_amount != null ? parseFloat(row.bank_amount).toFixed(2) : '—';
               const status = row.status || 'Unknown';
-              const isMatched = status === 'MATCHED' || status === 'FUZZY_MATCHED' || status === 'Matched';
               const conf = row.confidence != null ? Number(row.confidence).toFixed(1) : '—';
               const needsReview = row.requires_human_review ?? row.human_review ?? false;
 
-              let statusColor = 'bg-slate-700 text-slate-300';
-              if (status === 'MATCHED') statusColor = 'bg-green-500/10 text-green-400 border border-green-500/20';
-              else if (status === 'FUZZY_MATCHED') statusColor = 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
-              else if (status === 'AMOUNT_MISMATCH') statusColor = 'bg-orange-500/10 text-orange-400 border border-orange-500/20';
-              else if (status === 'DATE_MISMATCH') statusColor = 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20';
-              else if (status === 'MISSING_BANK_RECORD') statusColor = 'bg-pink-500/10 text-pink-400 border border-pink-500/20';
-              else if (status === 'DUPLICATE') statusColor = 'bg-purple-500/10 text-purple-400 border border-purple-500/20';
-              else if (status === 'UNRESOLVED') statusColor = 'bg-red-500/10 text-red-400 border border-red-500/20';
-
               return (
-                <tr key={i} className="hover:bg-dark-700/50 transition-colors">
-                  <td className="px-6 py-4 font-mono text-xs text-brand-blue font-medium">{txnId}</td>
-                  <td className="px-6 py-4 font-medium text-ink">{vendor}</td>
-                  <td className="px-6 py-4 font-mono text-ink">₹{lAmt}</td>
-                  <td className="px-6 py-4 text-ink-muted">{bankVendor}</td>
-                  <td className="px-6 py-4 font-mono text-ink">₹{bAmt}</td>
+                <tr key={i} className="hover:bg-[var(--color-bg-hover)] transition-colors">
+                  <td className="px-6 py-4 font-mono text-xs text-[var(--color-text-primary)] font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[var(--color-accent)] border border-[var(--color-border)]"></span>
+                      {txnId}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 font-medium text-[var(--color-text-primary)]">{vendor}</td>
+                  <td className="px-6 py-4 font-mono text-[var(--color-text-primary)]">₹{lAmt}</td>
+                  <td className="px-6 py-4 text-[var(--color-text-secondary)]">{bankVendor}</td>
+                  <td className="px-6 py-4 font-mono text-[var(--color-text-primary)]">₹{bAmt}</td>
                   <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusColor}`}>
+                    <span
+                      className="px-2.5 py-1 rounded-full text-xs font-semibold border inline-block whitespace-nowrap"
+                      style={getBadgeTokens(status)}
+                    >
                       {status}
                     </span>
                   </td>
-                  <td className="px-6 py-4 font-mono text-xs">{conf}%</td>
+                  <td className="px-6 py-4 font-mono text-xs text-[var(--color-text-primary)]">{conf}%</td>
                   <td className="px-6 py-4">
                     {needsReview ? (
-                      <span className="flex items-center gap-1.5 text-xs text-red-400 font-medium">
-                        <AlertCircle size={16} /> Required
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border bg-[var(--color-accent)] text-[var(--color-text-on-accent)] border-[var(--color-border)]"
+                      >
+                        <AlertCircle size={14} /> Required
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1.5 text-xs text-green-400 font-medium">
-                        <CheckCircle size={16} /> Verified
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-primary)]">
+                        <CheckCircle size={15} /> Verified
                       </span>
                     )}
                   </td>
@@ -70,7 +99,7 @@ export default function TransactionTable({ data = [] }) {
           </tbody>
         </table>
         {data.length === 0 && (
-          <div className="p-8 text-center text-ink-muted">
+          <div className="p-8 text-center text-[var(--color-text-secondary)]">
             No transactions found.
           </div>
         )}

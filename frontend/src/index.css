@@ -1,27 +1,91 @@
-/* FinRecon AI */
+/* ============================================================================
+ * FinRecon AI — Strict 5-Color Palette (#FFFFFF, #F3F3F3, #F5BE00, #333333, #000000)
+ * Default Theme: Obsidian / Charcoal / Gold (dark)
+ * ============================================================================ */
+:root {
+  --color-bg-main: #0c0c0c;
+  --color-bg-sidebar: #1A1A1A;
+  --color-bg-card: #333333;
+  --color-bg-hover: #454545;
+  --color-border: #525252;
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #F3F3F3;
+  --color-accent: #f7eabb;
+  --color-accent-hover: #636055;
+  --color-text-on-accent: #000000;
+
+  /* Sidebar-specific contrast tokens */
+  --color-sidebar-text: #FFFFFF;
+  --color-sidebar-muted: #F3F3F3;
+  --color-sidebar-hover: #454545;
+  --color-sidebar-border: #525252;
+
+  /* Inner input & row surfaces */
+  --color-bg-input: #1A1A1A;
+
+  /* Harmonized status badge tokens */
+  --badge-matched-bg: #FFFFFF;
+  --badge-matched-text: #000000;
+  --badge-matched-border: #FFFFFF;
+
+  --badge-fuzzy-bg: #d6d0bb;
+  --badge-fuzzy-text: #000000;
+  --badge-fuzzy-border: #c0baa5;
+
+  --badge-warning-bg: #000000;
+  --badge-warning-text: #dbd4bc;
+  --badge-warning-border: #cac19e;
+
+  --badge-danger-bg: #1A1A1A;
+  --badge-danger-text: #FFFFFF;
+  --badge-danger-border: #e3dbc1;
+}
+
+/* ============================================================================
+ * Light Theme: Alabaster / White / Charcoal / Gold
+ * ============================================================================ */
+[data-theme="light"] {
+  --color-bg-main: #F3F3F3;
+  --color-bg-sidebar: #000000;
+  --color-bg-card: #FFFFFF;
+  --color-bg-hover: #F3F3F3;
+  --color-border: #333333;
+  --color-text-primary: #000000;
+  --color-text-secondary: #333333;
+  --color-accent: #b4ad94;
+  --color-accent-hover: #bab49e;
+  --color-text-on-accent: #000000;
+
+  /* Keep #000000 sidebar text legible in light mode */
+  --color-sidebar-text: #FFFFFF;
+  --color-sidebar-muted: #F3F3F3;
+  --color-sidebar-hover: #333333;
+  --color-sidebar-border: #333333;
+
+  /* Inner input & row surfaces */
+  --color-bg-input: #F3F3F3;
+
+  /* Harmonized status badge tokens */
+  --badge-matched-bg: #000000;
+  --badge-matched-text: #FFFFFF;
+  --badge-matched-border: #000000;
+
+  --badge-fuzzy-bg: #cfc9b4;
+  --badge-fuzzy-text: #000000;
+  --badge-fuzzy-border: #000000;
+
+  --badge-warning-bg: #F3F3F3;
+  --badge-warning-text: #000000;
+  --badge-warning-border: #333333;
+
+  --badge-danger-bg: #333333;
+  --badge-danger-text: #cdc7ae;
+  --badge-danger-border: #000000;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-:root {
-  --bg-primary: #0f172a;
-  --bg-surface: #1e293b;
-  --bg-card: #334155;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --accent-primary: #3b82f6;
-  --accent-hover: #2563eb;
-  --border-color: #334155;
-
-  --bg-primary-rgb: 15 23 42;
-  --bg-surface-rgb: 30 41 59;
-  --bg-card-rgb: 51 65 85;
-  --text-primary-rgb: 248 250 252;
-  --text-secondary-rgb: 148 163 184;
-  --accent-primary-rgb: 59 130 246;
-  --accent-hover-rgb: 37 99 235;
-  --border-color-rgb: 51 65 85;
-}
 
 * {
   margin: 0;
@@ -37,8 +101,8 @@ body,
 }
 
 body {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+  background-color: var(--color-bg-main);
+  color: var(--color-text-primary);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   margin: 0;
   transition: background-color 0.2s ease, color 0.2s ease;

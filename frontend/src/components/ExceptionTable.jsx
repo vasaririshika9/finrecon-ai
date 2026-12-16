@@ -1,13 +1,28 @@
 // FinRecon AI
 import React from 'react';
-import { AlertOctagon, CheckCircle } from 'lucide-react';
+import { AlertOctagon } from 'lucide-react';
+
+function getExceptionBadgeTokens(status) {
+  if (status === 'AMOUNT_MISMATCH' || status === 'DATE_MISMATCH') {
+    return {
+      backgroundColor: 'var(--badge-warning-bg)',
+      color: 'var(--badge-warning-text)',
+      borderColor: 'var(--badge-warning-border)',
+    };
+  }
+  return {
+    backgroundColor: 'var(--badge-danger-bg)',
+    color: 'var(--badge-danger-text)',
+    borderColor: 'var(--badge-danger-border)',
+  };
+}
 
 export default function ExceptionTable({ data = [] }) {
   return (
-    <div className="bg-dark-800 rounded-xl border border-dark-700 overflow-hidden shadow-lg">
+    <div className="bg-[var(--color-bg-card)] rounded-xl border border-[var(--color-border)] overflow-hidden shadow-lg">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-ink-muted">
-          <thead className="bg-dark-700 text-ink uppercase text-xs font-semibold">
+        <table className="w-full text-left text-sm text-[var(--color-text-secondary)]">
+          <thead className="bg-[var(--color-bg-main)] text-[var(--color-text-primary)] uppercase text-xs font-semibold border-b border-[var(--color-border)]">
             <tr>
               <th className="px-6 py-4">Transaction ID</th>
               <th className="px-6 py-4">Ledger Vendor</th>
@@ -19,14 +34,14 @@ export default function ExceptionTable({ data = [] }) {
               <th className="px-6 py-4">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-dark-700">
+          <tbody className="divide-y divide-[var(--color-border)]">
             {data.map((row, i) => {
               const txnId = row.transaction_id || row.id || `EXC-${i + 1}`;
               const vendor = row.ledger_vendor || row.vendor || 'N/A';
               const status = row.status || row.issue_type || 'EXCEPTION';
               const lAmt = row.ledger_amount != null ? `₹${parseFloat(row.ledger_amount).toFixed(2)}` : '—';
               const bAmt = row.bank_amount != null ? `₹${parseFloat(row.bank_amount).toFixed(2)}` : '—';
-              
+
               let diffText = '—';
               if (row.amount_difference != null) {
                 diffText = `₹${parseFloat(row.amount_difference).toFixed(2)}`;
@@ -38,29 +53,35 @@ export default function ExceptionTable({ data = [] }) {
 
               const conf = row.confidence != null ? Number(row.confidence).toFixed(1) : '30.0';
 
-              let badgeStyle = 'bg-red-500/10 text-red-400 border border-red-500/20';
-              if (status === 'AMOUNT_MISMATCH') badgeStyle = 'bg-orange-500/10 text-orange-400 border border-orange-500/20';
-              else if (status === 'DATE_MISMATCH') badgeStyle = 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20';
-              else if (status === 'MISSING_BANK_RECORD') badgeStyle = 'bg-pink-500/10 text-pink-400 border border-pink-500/20';
-              else if (status === 'DUPLICATE') badgeStyle = 'bg-purple-500/10 text-purple-400 border border-purple-500/20';
-
               return (
-                <tr key={i} className="hover:bg-dark-700/50 transition-colors">
-                  <td className="px-6 py-4 font-mono text-xs text-red-400 font-semibold">{txnId}</td>
-                  <td className="px-6 py-4 font-medium text-ink">{vendor}</td>
+                <tr key={i} className="hover:bg-[var(--color-bg-hover)] transition-colors">
+                  <td className="px-6 py-4 font-mono text-xs font-semibold text-[var(--color-text-primary)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[var(--color-accent)] border border-[var(--color-border)]"></span>
+                      {txnId}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 font-medium text-[var(--color-text-primary)]">{vendor}</td>
                   <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${badgeStyle}`}>
+                    <span
+                      className="px-2.5 py-1 rounded-full text-xs font-semibold border inline-block whitespace-nowrap"
+                      style={getExceptionBadgeTokens(status)}
+                    >
                       {status}
                     </span>
                   </td>
-                  <td className="px-6 py-4 font-mono text-ink-muted">{lAmt}</td>
-                  <td className="px-6 py-4 font-mono text-ink-muted">{bAmt}</td>
-                  <td className="px-6 py-4 font-mono text-amber-500 font-medium">{diffText}</td>
-                  <td className="px-6 py-4 font-mono text-xs">{conf}%</td>
+                  <td className="px-6 py-4 font-mono text-[var(--color-text-primary)]">{lAmt}</td>
+                  <td className="px-6 py-4 font-mono text-[var(--color-text-secondary)]">{bAmt}</td>
+                  <td className="px-6 py-4 font-mono text-xs font-semibold text-[var(--color-text-primary)]">
+                    <span className="px-2 py-1 rounded bg-[var(--color-bg-main)] border border-[var(--color-border)]">
+                      {diffText}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 font-mono text-xs text-[var(--color-text-primary)]">{conf}%</td>
                   <td className="px-6 py-4">
                     <button
                       onClick={() => alert(`Reviewing exception: ${txnId}\nVendor: ${vendor}\nStatus: ${status}\nNotes: ${row.notes || 'Discrepancy flagged for human audit.'}`)}
-                      className="flex items-center gap-1.5 text-brand-blue hover:text-brand-hover transition-colors text-xs font-semibold uppercase tracking-wider bg-brand-blue/10 px-3 py-1.5 rounded-lg border border-brand-blue/20"
+                      className="flex items-center gap-1.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-text-on-accent)] transition-colors text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-lg border border-[var(--color-border)]"
                     >
                       <AlertOctagon size={14} /> Review
                     </button>
@@ -71,7 +92,7 @@ export default function ExceptionTable({ data = [] }) {
           </tbody>
         </table>
         {data.length === 0 && (
-          <div className="p-8 text-center text-ink-muted">
+          <div className="p-8 text-center text-[var(--color-text-secondary)]">
             No exceptions found.
           </div>
         )}

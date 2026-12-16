@@ -5,7 +5,7 @@ import App from './App.jsx';
 import './index.css';
 import { initTheme } from './utils/theme';
 
-// Restore saved theme preset / custom accent before initial render
+// Restore saved "dark" or "light" palette before initial render
 initTheme();
 
 ReactDOM.createRoot(document.getElementById('root')).render(

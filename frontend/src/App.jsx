@@ -11,7 +11,7 @@ import AIInsights from './pages/AIInsights';
 export default function App() {
   return (
     <Router>
-      <div className="flex min-h-screen bg-dark-900">
+      <div className="flex min-h-screen bg-[var(--color-bg-main)] text-[var(--color-text-primary)]">
         <Sidebar />
         <div className="flex-1 ml-64 flex flex-col">
           <Header />

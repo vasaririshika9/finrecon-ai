@@ -45,30 +45,30 @@ export default function Reconciliation() {
   return (
     <div className="space-y-6">
       {/* Top Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-dark-800 p-6 rounded-xl border border-dark-700 shadow-lg">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--color-bg-card)] p-6 rounded-xl border border-[var(--color-border)] shadow-lg">
         <div>
-          <h2 className="text-xl font-bold text-ink">Reconciliation Hub</h2>
-          <p className="text-sm text-ink-muted mt-1">
+          <h2 className="text-xl font-bold text-[var(--color-text-primary)]">Reconciliation Hub</h2>
+          <p className="text-sm text-[var(--color-text-secondary)] mt-1">
             Displaying {filteredData.length} of {data.length} transactions.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 text-ink-muted" size={16} />
-            <input 
-              type="text" 
+            <Search className="absolute left-3 top-2.5 text-[var(--color-text-secondary)]" size={16} />
+            <input
+              type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search vendor or ID..." 
-              className="bg-dark-900 border border-dark-700 rounded-lg pl-9 pr-4 py-2 text-sm text-ink focus:border-brand-blue outline-none placeholder:text-ink-muted w-52"
+              placeholder="Search vendor or ID..."
+              className="bg-[var(--color-bg-input)] border border-[var(--color-border)] rounded-lg pl-9 pr-4 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] outline-none placeholder:text-[var(--color-text-secondary)] placeholder:opacity-65 w-52"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-sm text-ink focus:border-brand-blue outline-none"
+            className="bg-[var(--color-bg-input)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] outline-none"
           >
             <option value="ALL">All Statuses</option>
             <option value="MATCHED">Matched Only</option>
@@ -82,7 +82,7 @@ export default function Reconciliation() {
 
           <button
             onClick={fetchData}
-            className="p-2 bg-dark-700 hover:bg-dark-600 text-ink-muted hover:text-ink rounded-lg border border-dark-600 transition-colors"
+            className="p-2 bg-[var(--color-bg-main)] hover:bg-[var(--color-bg-hover)] text-[var(--color-text-primary)] rounded-lg border border-[var(--color-border)] transition-colors"
             title="Refresh transactions"
           >
             <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
@@ -92,23 +92,25 @@ export default function Reconciliation() {
 
       {/* Summary Chips */}
       <div className="flex gap-4">
-        <div className="flex items-center gap-2 bg-dark-800 px-4 py-2 rounded-lg border border-dark-700 text-sm">
-          <CheckCircle2 size={16} className="text-green-400" />
-          <span className="text-ink-muted">Total Matched:</span>
-          <strong className="text-ink">{matchedCount}</strong>
+        <div className="flex items-center gap-2 bg-[var(--color-bg-card)] px-4 py-2 rounded-lg border border-[var(--color-border)] text-sm">
+          <CheckCircle2 size={16} className="text-[var(--color-text-primary)]" />
+          <span className="text-[var(--color-text-secondary)]">Total Matched:</span>
+          <strong className="text-[var(--color-text-primary)]">{matchedCount}</strong>
         </div>
-        <div className="flex items-center gap-2 bg-dark-800 px-4 py-2 rounded-lg border border-dark-700 text-sm">
-          <AlertCircle size={16} className="text-orange-400" />
-          <span className="text-ink-muted">Total Exceptions:</span>
-          <strong className="text-ink">{exceptionCount}</strong>
+        <div className="flex items-center gap-2 bg-[var(--color-bg-card)] px-4 py-2 rounded-lg border border-[var(--color-border)] text-sm">
+          <span className="p-0.5 rounded bg-[var(--color-accent)] text-[var(--color-text-on-accent)]">
+            <AlertCircle size={14} />
+          </span>
+          <span className="text-[var(--color-text-secondary)]">Total Exceptions:</span>
+          <strong className="text-[var(--color-text-primary)]">{exceptionCount}</strong>
         </div>
       </div>
 
       {/* Content */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-dark-800 rounded-xl border border-dark-700">
-          <Loader2 className="animate-spin text-brand-blue" size={36} />
-          <span className="text-sm text-ink-muted">Loading reconciliation results...</span>
+        <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[var(--color-bg-card)] rounded-xl border border-[var(--color-border)]">
+          <Loader2 className="animate-spin text-[var(--color-accent)]" size={36} />
+          <span className="text-sm text-[var(--color-text-secondary)]">Loading reconciliation results...</span>
         </div>
       ) : (
         <TransactionTable data={filteredData} />
