@@ -1,96 +1,82 @@
-// FinRecon AI
-import React, { useEffect, useState } from 'react';
+// FinRecon AI — Exceptions Page (Coverflow Gallery on top, Ledger Table below)
+import React, { useState } from 'react';
+import CoverflowGallery from '../components/CoverflowGallery';
 import ExceptionTable from '../components/ExceptionTable';
-import MetricCard from '../components/MetricCard';
-import { api } from '../services/api';
-import { Loader2, DollarSign, Calendar, FileQuestion, Users, RefreshCw } from 'lucide-react';
+import MockBanner from '../components/MockBanner';
+import { SummaryStripSkeleton, LedgerTableSkeleton } from '../components/Skeleton';
+import { useReconciliationData } from '../hooks/useReconciliationData';
 
 export default function Exceptions() {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    exceptions,
+    loading,
+    isFallback,
+    decisions,
+    recordDecision,
+    refresh,
+  } = useReconciliationData({ includeResults: true, includeExceptions: true });
 
-  const fetchExceptions = async () => {
-    setLoading(true);
-    try {
-      const res = await api.getExceptions();
-      setData(Array.isArray(res) ? res : []);
-    } catch (err) {
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  useEffect(() => {
-    fetchExceptions();
-  }, []);
-
-  const amtMismatches = data.filter(r => r.status === 'AMOUNT_MISMATCH' || r.issue_type === 'Amount Mismatch').length;
-  const dateMismatches = data.filter(r => r.status === 'DATE_MISMATCH' || r.issue_type === 'Date Mismatch').length;
-  const missingRecords = data.filter(r => r.status === 'MISSING_BANK_RECORD' || r.issue_type === 'Missing Record').length;
-  const reviewRequired = data.length;
+  const amtMismatches = exceptions.filter((r) => r.status === 'AMOUNT_MISMATCH').length;
+  const dateMismatches = exceptions.filter((r) => r.status === 'DATE_MISMATCH').length;
+  const missingRecords = exceptions.filter((r) => r.status === 'MISSING_BANK_RECORD').length;
+  const approvedCount = exceptions.filter((r) => decisions[r.transaction_id] === 'APPROVED').length;
 
   return (
-    <div className="space-y-6">
-      {/* Metric Cards dynamically reflecting exceptions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard
-          title="Amount Mismatches"
-          value={amtMismatches}
-          icon={DollarSign}
-          tone="warning"
-        />
-        <MetricCard
-          title="Date Mismatches"
-          value={dateMismatches}
-          icon={Calendar}
-          tone="neutral"
-        />
-        <MetricCard
-          title="Missing Records"
-          value={missingRecords}
-          icon={FileQuestion}
-          tone="neutral"
-        />
-        <MetricCard
-          title="Total In Review"
-          value={reviewRequired}
-          icon={Users}
-          tone="accent"
-        />
-      </div>
+    <div className="space-y-8">
+      <MockBanner visible={isFallback} />
 
-      {/* Banner */}
-      <div className="p-4 rounded-xl flex items-center justify-between border border-[var(--color-accent)] bg-[var(--color-bg-card)] shadow-lg">
-        <div className="flex items-center gap-3">
-          <span className="px-2 py-1 rounded-md bg-[var(--color-accent)] text-[var(--color-text-on-accent)] text-sm font-bold">
-            ⚠️
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-              Autonomous Exception Quarantine
-            </p>
-            <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-              These {data.length} transactions have discrepancies exceeding tolerance limits and have been flagged for manual finance controller review.
-            </p>
-          </div>
+      {/* Header */}
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
+            Quarantine queue
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
+            Exceptions requiring human review
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1 tabular-nums">
+            {exceptions.length} flagged records · {amtMismatches} amount · {dateMismatches} date · {missingRecords} missing · {approvedCount} controller-approved
+          </p>
         </div>
-        <button
-          onClick={fetchExceptions}
-          className="flex items-center gap-2 bg-[var(--color-bg-main)] hover:bg-[var(--color-bg-hover)] text-[var(--color-text-primary)] px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--color-border)] transition-colors"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-        </button>
-      </div>
 
-      {/* Table */}
+        <button
+          type="button"
+          onClick={refresh}
+          disabled={loading}
+          className="px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-primary)] transition-colors disabled:opacity-50 focus-ring self-start sm:self-auto"
+        >
+          Refresh queue
+        </button>
+      </section>
+
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[var(--color-bg-card)] rounded-xl border border-[var(--color-border)]">
-          <Loader2 className="animate-spin text-[var(--color-accent)]" size={36} />
-          <span className="text-sm text-[var(--color-text-secondary)]">Auditing exceptions...</span>
+        <div className="space-y-6">
+          <SummaryStripSkeleton />
+          <LedgerTableSkeleton rows={6} />
         </div>
       ) : (
-        <ExceptionTable data={data} />
+        <>
+          {/* Coverflow Gallery (autoplay off by default on Exceptions page) */}
+          <CoverflowGallery
+            items={exceptions}
+            autoplay={false}
+            activeIndex={activeIndex}
+            onActiveChange={setActiveIndex}
+            decisions={decisions}
+            onApproveMatch={(item) => recordDecision(item.transaction_id, 'APPROVED')}
+            onMarkException={(item) => recordDecision(item.transaction_id, 'EXCEPTION')}
+          />
+
+          {/* Ledger Table of all exceptions */}
+          <ExceptionTable
+            data={exceptions}
+            activeIndex={activeIndex}
+            onSelectIndex={setActiveIndex}
+            decisions={decisions}
+          />
+        </>
       )}
     </div>
   );

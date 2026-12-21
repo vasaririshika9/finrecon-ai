@@ -1,5 +1,6 @@
 // FinRecon AI
 import axios from "axios";
+import { fallbackMetrics, fallbackResults, fallbackExceptions } from "../data/mockFallback";
 
 // Production Render Backend URL (override via VITE_API_URL; trailing slashes stripped)
 const RAW_API_URL = import.meta.env.VITE_API_URL || "https://clearledger-kxma.onrender.com";
@@ -22,22 +23,11 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// ==========================================
-// FALLBACK METRICS
-// ==========================================
-
-const fallbackMetrics = {
-  total_records: 60,
-  exact_matches: 40,
-  fuzzy_matches: 8,
-  matched_records: 48,
-  amount_mismatches: 4,
-  date_mismatches: 3,
-  missing_records: 3,
-  duplicates: 2,
-  unresolved_exceptions: 2,
-  match_rate: 80.0,
-};
+function tagFallbackArray(items) {
+  const copy = items.map((item) => ({ ...item }));
+  Object.defineProperty(copy, "isFallback", { value: true, enumerable: false });
+  return copy;
+}
 
 // ==========================================
 // API FUNCTIONS
@@ -49,7 +39,7 @@ export const api = {
       const res = await apiClient.get("/health");
       return res.data;
     } catch (error) {
-      console.error("Health check error:", error);
+      console.warn("[FinRecon AI] Health check offline:", error?.message || error);
       return {
         status: "offline",
         message: "Backend is currently unavailable",
@@ -60,10 +50,13 @@ export const api = {
   generateData: async () => {
     try {
       const res = await apiClient.post("/generate-data");
-      return res.data;
+      return { ...res.data, is_fallback: false };
     } catch (error) {
-      console.error("Generate data error:", error);
-      return { message: "Unable to connect to backend" };
+      console.warn("[FinRecon AI] /generate-data offline:", error?.message || error);
+      return {
+        message: "Backend unreachable. Using offline mock batch.",
+        is_fallback: true,
+      };
     }
   },
 
@@ -80,7 +73,7 @@ export const api = {
         metrics: fallbackMetrics,
         summary: fallbackMetrics,
         is_fallback: true,
-        message: "Offline mock mode: could not reach local backend.",
+        message: "Offline mock mode: showing cached fallback metrics.",
       };
     }
   },
@@ -106,33 +99,47 @@ export const api = {
   getResults: async () => {
     try {
       const res = await apiClient.get("/results");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : [];
     } catch (error) {
-      console.error("Get results error:", error);
-      return [];
+      console.warn("[FinRecon AI] /results offline, serving fallback records.", error?.message || error);
+      return tagFallbackArray(fallbackResults);
     }
   },
 
   getExceptions: async () => {
     try {
       const res = await apiClient.get("/exceptions");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : [];
     } catch (error) {
-      console.error("Get exceptions error:", error);
-      return [];
+      console.warn("[FinRecon AI] /exceptions offline, serving fallback exceptions.", error?.message || error);
+      return tagFallbackArray(fallbackExceptions);
     }
   },
 
   askAI: async (question) => {
     try {
       const res = await apiClient.post("/ask", { question });
-      return res.data;
+      return { ...res.data, is_fallback: false };
     } catch (error) {
-      console.error("AI request error:", error);
+      console.warn("[FinRecon AI] /ask offline:", error?.message || error);
+      const q = question.toLowerCase();
+      let answer =
+        "Offline fallback: 48 of 60 ledger records matched (80.0% match rate), with 14 total exceptions flagged for review (4 amount mismatches, 3 date mismatches, 3 missing bank records, 2 duplicates, 2 unresolved).";
+      if (q.includes("low") || q.includes("cause") || q.includes("why")) {
+        answer =
+          "Offline fallback: The match rate is 80.0% because 12 ledger transactions failed auto-matching—4 due to cloud vendor fee/tax amount differences, 3 due to bank clearing date gaps (7–9 days), 3 missing bank entries, and 2 unresolved records—alongside 2 duplicate bank lines.";
+      } else if (q.includes("review") || q.includes("how many")) {
+        answer =
+          "Offline fallback: 14 records require human review (12 ledger exceptions plus 2 duplicate bank entries).";
+      } else if (q.includes("missing")) {
+        answer =
+          "Offline fallback: 3 internal ledger transactions (Netflix, Zomato, Swiggy) have no matching record in the bank statement.";
+      }
       return {
         question,
-        answer: "FinRecon AI is temporarily unable to connect to the backend. Please try again shortly.",
-        model_used: "offline-fallback",
+        answer,
+        model_used: "offline-rule-fallback",
+        is_fallback: true,
       };
     }
   },

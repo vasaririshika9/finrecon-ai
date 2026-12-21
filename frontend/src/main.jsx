@@ -3,9 +3,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import './index.css';
-import { initTheme } from './utils/theme';
+import { initTheme } from './hooks/useTheme';
 
-// Restore saved "dark" or "light" palette before initial render
+// Apply saved theme (light default, dark via [data-theme="dark"]) before render
 initTheme();
 
 ReactDOM.createRoot(document.getElementById('root')).render(

@@ -1,47 +1,79 @@
-// FinRecon AI
+// FinRecon AI — Minimal airy sticky header with theme toggle & backend status
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../services/api';
-import ThemeToggle from './ThemeToggle';
+import { useTheme } from '../hooks/useTheme';
 
-export default function Header() {
+const ROUTE_TITLES = {
+  '/': 'Dashboard',
+  '/reconciliation': 'Reconciliation Ledger',
+  '/exceptions': 'Exception Review',
+  '/ai-insights': 'AI Insights',
+};
+
+export default function Header({ onOpenMenu }) {
   const location = useLocation();
-  const [status, setStatus] = useState('Checking...');
+  const { theme, toggleTheme } = useTheme();
+  const [status, setStatus] = useState('Checking');
 
   useEffect(() => {
-    api.checkHealth().then(res => setStatus(res.status === 'offline' ? 'Offline (Mock Mode)' : 'System Operational'));
+    let mounted = true;
+    api.checkHealth().then((res) => {
+      if (!mounted) return;
+      setStatus(res.status === 'offline' ? 'Offline' : 'Connected');
+    });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const titles = {
-    '/': { title: 'Dashboard', desc: 'Overview of reconciliation metrics and system status.' },
-    '/reconciliation': { title: 'Reconciliation Hub', desc: 'Inspect all transaction matches and discrepancies.' },
-    '/exceptions': { title: 'Exceptions', desc: 'Transactions requiring human review and intervention.' },
-    '/ai-insights': { title: 'AI Insights', desc: 'Intelligent analysis and automated recommendations.' },
-  };
-  const current = titles[location.pathname] || titles['/'];
-  const isHealthy = status.includes('Operational');
+  const title = ROUTE_TITLES[location.pathname] || 'Dashboard';
+  const isConnected = status === 'Connected';
 
   return (
-    <header className="h-20 bg-[var(--color-bg-card)] border-b border-[var(--color-border)] flex items-center justify-between px-8 sticky top-0 z-20 transition-colors">
-      <div>
-        <h2 className="text-xl font-bold text-[var(--color-text-primary)]">{current.title}</h2>
-        <p className="text-sm text-[var(--color-text-secondary)]">{current.desc}</p>
-      </div>
-      <div className="flex items-center gap-3">
-        <ThemeToggle />
-        <div
-          className={`flex items-center gap-2 px-4 py-2 rounded-full border ${
-            isHealthy
-              ? 'bg-[var(--color-bg-main)] border-[var(--color-border)] text-[var(--color-text-primary)]'
-              : 'bg-[var(--color-accent)] border-[var(--color-border)] text-[var(--color-text-on-accent)]'
-          }`}
+    <header className="h-16 bg-[var(--bg-surface)] border-b border-[var(--border)] flex items-center justify-between px-4 sm:px-8 sticky top-0 z-20">
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onOpenMenu}
+          className="lg:hidden px-3 py-1.5 rounded-full border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] focus-ring"
+          aria-label="Open navigation menu"
         >
-          <span
-            className="w-2.5 h-2.5 rounded-full animate-pulse border border-[var(--color-border)]"
-            style={{ backgroundColor: isHealthy ? 'var(--color-accent)' : 'var(--color-text-on-accent)' }}
-          ></span>
-          <span className="text-sm font-semibold">{status}</span>
-        </div>
+          Menu
+        </button>
+        <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+          {title}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2.5 shrink-0">
+        <span
+          className="px-3 py-1 rounded-full text-xs font-medium border"
+          style={
+            isConnected
+              ? {
+                  color: 'var(--status-matched)',
+                  backgroundColor: 'var(--status-matched-bg)',
+                  borderColor: 'var(--status-matched-border)',
+                }
+              : {
+                  color: 'var(--status-review)',
+                  backgroundColor: 'var(--status-review-bg)',
+                  borderColor: 'var(--status-review-border)',
+                }
+          }
+        >
+          {isConnected ? 'API Connected' : 'API Offline'}
+        </span>
+
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          className="px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-page)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] transition-colors focus-ring"
+        >
+          {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+        </button>
       </div>
     </header>
   );
