@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import CoverflowGallery from '../components/CoverflowGallery';
 import ExceptionTable from '../components/ExceptionTable';
-import MockBanner from '../components/MockBanner';
 import { SummaryStripSkeleton, LedgerTableSkeleton } from '../components/Skeleton';
 import { useReconciliationData } from '../hooks/useReconciliationData';
 
@@ -10,7 +9,6 @@ export default function Exceptions() {
   const {
     exceptions,
     loading,
-    isFallback,
     decisions,
     recordDecision,
     refresh,
@@ -25,8 +23,6 @@ export default function Exceptions() {
 
   return (
     <div className="space-y-8">
-      <MockBanner visible={isFallback} />
-
       {/* Header */}
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
         <div>

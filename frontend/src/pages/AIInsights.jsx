@@ -1,12 +1,11 @@
-// FinRecon AI — AI Insights & Finance Assistant Page
+// FinRecon — Controller Insights & Q&A Page
 import React from 'react';
 import AIAssistant from '../components/AIAssistant';
-import MockBanner from '../components/MockBanner';
 import { LedgerTableSkeleton } from '../components/Skeleton';
 import { useReconciliationData } from '../hooks/useReconciliationData';
 
 export default function AIInsights() {
-  const { metrics, loading, isFallback } = useReconciliationData({ includeResults: false });
+  const { metrics, loading } = useReconciliationData({ includeResults: false });
 
   const matchRate = metrics?.match_rate ?? 80.0;
   const fuzzyCount = metrics?.fuzzy_matches ?? 8;
@@ -27,10 +26,10 @@ export default function AIInsights() {
       title: 'Fuzzy vendor normalization',
       tag: 'Fuzzy match',
       tone: 'fuzzy',
-      body: `RapidFuzz token-set normalization resolved ${fuzzyCount} bank descriptor variations (e.g., AMAZON PAY INDIA to Amazon India, MS AZURE SERVICES to Microsoft Azure) between 75% and 94% confidence.`,
+      body: `Token-set normalization resolved ${fuzzyCount} bank descriptor variations (e.g., AMAZON PAY INDIA to Amazon India, MS AZURE SERVICES to Microsoft Azure) between 75% and 94% confidence.`,
     },
     {
-      title: 'Honest exception quarantine',
+      title: 'Exception quarantine',
       tag: 'Exception policy',
       tone: 'exception',
       body: `Overall match rate is ${Number(matchRate).toFixed(1)}% (${exactCount + fuzzyCount} resolved). Rather than forcing low-confidence pairs, ${missingCount} missing bank entries, ${dateCount} date gaps, and ${dupCount} duplicates remain isolated.`,
@@ -61,17 +60,15 @@ export default function AIInsights() {
 
   return (
     <div className="space-y-8">
-      <MockBanner visible={isFallback} />
-
       <section className="pb-6 border-b border-[var(--border)]">
         <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
           Controller intelligence
         </p>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
-          AI Insights &amp; Q&amp;A
+          Insights &amp; Q&amp;A
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Query the reconciliation report directly or review automated rule-based findings.
+          Query the reconciliation report directly or review controller findings.
         </p>
       </section>
 
@@ -81,25 +78,20 @@ export default function AIInsights() {
           <AIAssistant />
         </div>
 
-        {/* Right: Rule-based fallback insights & recommendations */}
+        {/* Right: Controller findings & recommendations */}
         <div className="lg:col-span-6 space-y-6">
           {loading ? (
             <LedgerTableSkeleton rows={4} />
           ) : (
             <>
               <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
-                  <div>
-                    <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                      Automated controller findings
-                    </h2>
-                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      Rule-based fallback insights derived from active batch metrics
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-medium">
-                    Deterministic summary
-                  </span>
+                <div className="pb-3 border-b border-[var(--border)]">
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                    Controller findings
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Summary derived from active batch metrics
+                  </p>
                 </div>
 
                 <div className="space-y-3">

@@ -1,4 +1,4 @@
-// FinRecon AI — Minimal airy sidebar (desktop fixed rail, mobile drawer)
+// FinRecon — Minimal airy sidebar (desktop fixed rail, mobile drawer)
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 
@@ -6,7 +6,7 @@ const NAV_LINKS = [
   { name: 'Dashboard', path: '/', subtitle: 'Overview & audit' },
   { name: 'Reconciliation', path: '/reconciliation', subtitle: 'Full ledger' },
   { name: 'Exceptions', path: '/exceptions', subtitle: 'Review queue' },
-  { name: 'AI Insights', path: '/ai-insights', subtitle: 'Controller chat' },
+  { name: 'Insights', path: '/ai-insights', subtitle: 'Controller chat' },
 ];
 
 export default function Sidebar({ mobileOpen = false, onClose }) {
@@ -30,7 +30,7 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
           <div className="px-6 py-7 border-b border-[var(--border)] flex items-center justify-between">
             <div>
               <p className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
-                FinRecon AI
+                FinRecon
               </p>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Finance Controller
@@ -70,7 +70,7 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
         </div>
 
         <div className="px-6 py-5 border-t border-[var(--border)]">
-          <p className="text-xs font-medium text-[var(--text-secondary)]">Honest AI policy</p>
+          <p className="text-xs font-medium text-[var(--text-secondary)]">Audit policy</p>
           <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
             Uncertain matches are separated for human review rather than forced.
           </p>

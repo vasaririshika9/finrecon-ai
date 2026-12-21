@@ -1,4 +1,4 @@
-// FinRecon AI — Finance assistant chat with suggested question chips
+// FinRecon — Finance assistant chat with suggested question chips
 import React, { useState } from 'react';
 import { api } from '../services/api';
 
@@ -12,7 +12,7 @@ const SUGGESTED_QUESTIONS = [
 export default function AIAssistant() {
   const [messages, setMessages] = useState([
     {
-      role: 'ai',
+      role: 'assistant',
       text: 'Ask about your reconciliation batch, match rate, exceptions, missing bank records, or duplicate charges.',
     },
   ]);
@@ -32,17 +32,16 @@ export default function AIAssistant() {
       setMessages((prev) => [
         ...prev,
         {
-          role: 'ai',
+          role: 'assistant',
           text: res.answer || 'Unable to generate an answer.',
-          model: res.model_used,
         },
       ]);
     } catch {
       setMessages((prev) => [
         ...prev,
         {
-          role: 'ai',
-          text: 'Unable to reach the AI controller right now. Please try again.',
+          role: 'assistant',
+          text: 'Unable to process the query right now. Please try again.',
         },
       ]);
     } finally {
@@ -57,25 +56,13 @@ export default function AIAssistant() {
 
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] flex flex-col h-[560px] overflow-hidden">
-      <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2">
-        <div>
-          <h3 className="text-base font-semibold text-[var(--text-primary)]">
-            Finance controller assistant
-          </h3>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Backed by OpenAI when configured, with automatic rule-based fallback
-          </p>
-        </div>
-        <span
-          className="px-2.5 py-0.5 rounded-full text-xs font-medium border"
-          style={{
-            color: 'var(--status-matched)',
-            backgroundColor: 'var(--status-matched-bg)',
-            borderColor: 'var(--status-matched-border)',
-          }}
-        >
-          Ready
-        </span>
+      <div className="px-6 py-4 border-b border-[var(--border)]">
+        <h3 className="text-base font-semibold text-[var(--text-primary)]">
+          Finance controller assistant
+        </h3>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5">
+          Query batch metrics, discrepancies, and exception details
+        </p>
       </div>
 
       {/* Suggested question chips */}
@@ -101,7 +88,7 @@ export default function AIAssistant() {
             className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
           >
             <span className="text-[11px] font-medium text-[var(--text-muted)] mb-1">
-              {m.role === 'user' ? 'You' : 'FinRecon Controller'}
+              {m.role === 'user' ? 'You' : 'Controller'}
             </span>
             <div
               className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed border ${
@@ -111,17 +98,6 @@ export default function AIAssistant() {
               }`}
             >
               <p>{m.text}</p>
-              {m.model && (
-                <p
-                  className={`text-[11px] mt-2 pt-2 border-t ${
-                    m.role === 'user'
-                      ? 'border-[var(--text-on-accent)]/20 opacity-85'
-                      : 'border-[var(--border)] text-[var(--text-muted)]'
-                  }`}
-                >
-                  Engine: {m.model}
-                </p>
-              )}
             </div>
           </div>
         ))}

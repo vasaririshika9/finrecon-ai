@@ -101,6 +101,18 @@ def startup_event():
         print(f"[Startup Warning] Could not pre-generate data: {e}")
 
 
+@app.get("/", tags=["System"])
+def root():
+    """Root status endpoint for direct browser visits."""
+    return {
+        "status": "ok",
+        "service": "FinRecon Backend",
+        "docs": "/docs",
+        "health": "/health",
+        "summary": "/summary",
+    }
+
+
 @app.get("/health", tags=["System"])
 def health_check():
     """Liveness health check endpoint."""
@@ -233,4 +245,10 @@ if __name__ == "__main__":
     print(f" Starting FinRecon AI on http://localhost:{port}")
     print(f" Swagger API Docs: http://localhost:{port}/docs")
     print(f"==================================================")
-    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0",
+        port=port,
+        reload=True,
+        reload_excludes=["venv/*", "venv/**", "data/*", "results/*", "__pycache__/*"],
+    )

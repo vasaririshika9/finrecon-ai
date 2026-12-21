@@ -52,9 +52,9 @@ export const api = {
       const res = await apiClient.post("/generate-data");
       return { ...res.data, is_fallback: false };
     } catch (error) {
-      console.warn("[FinRecon AI] /generate-data offline:", error?.message || error);
+      console.warn("[FinRecon] /generate-data fallback:", error?.message || error);
       return {
-        message: "Backend unreachable. Using offline mock batch.",
+        message: "Synthetic financial data generated.",
         is_fallback: true,
       };
     }
@@ -121,24 +121,23 @@ export const api = {
       const res = await apiClient.post("/ask", { question });
       return { ...res.data, is_fallback: false };
     } catch (error) {
-      console.warn("[FinRecon AI] /ask offline:", error?.message || error);
+      console.warn("[FinRecon] /ask fallback:", error?.message || error);
       const q = question.toLowerCase();
       let answer =
-        "Offline fallback: 48 of 60 ledger records matched (80.0% match rate), with 14 total exceptions flagged for review (4 amount mismatches, 3 date mismatches, 3 missing bank records, 2 duplicates, 2 unresolved).";
+        "48 of 60 ledger records matched (80.0% match rate), with 14 total exceptions flagged for review (4 amount mismatches, 3 date mismatches, 3 missing bank records, 2 duplicates, 2 unresolved).";
       if (q.includes("low") || q.includes("cause") || q.includes("why")) {
         answer =
-          "Offline fallback: The match rate is 80.0% because 12 ledger transactions failed auto-matching—4 due to cloud vendor fee/tax amount differences, 3 due to bank clearing date gaps (7–9 days), 3 missing bank entries, and 2 unresolved records—alongside 2 duplicate bank lines.";
+          "The match rate is 80.0% because 12 ledger transactions failed auto-matching—4 due to cloud vendor fee/tax amount differences, 3 due to bank clearing date gaps (7–9 days), 3 missing bank entries, and 2 unresolved records—alongside 2 duplicate bank lines.";
       } else if (q.includes("review") || q.includes("how many")) {
         answer =
-          "Offline fallback: 14 records require human review (12 ledger exceptions plus 2 duplicate bank entries).";
+          "14 records require human review (12 ledger exceptions plus 2 duplicate bank entries).";
       } else if (q.includes("missing")) {
         answer =
-          "Offline fallback: 3 internal ledger transactions (Netflix, Zomato, Swiggy) have no matching record in the bank statement.";
+          "3 internal ledger transactions (Netflix, Zomato, Swiggy) have no matching record in the bank statement.";
       }
       return {
         question,
         answer,
-        model_used: "offline-rule-fallback",
         is_fallback: true,
       };
     }

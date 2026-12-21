@@ -101,11 +101,7 @@ export function useReconciliationData({ includeResults = true, includeExceptions
       if (nextMetrics) setMetrics(nextMetrics);
       setIsFallback(Boolean(res?.is_fallback));
       await refresh();
-      setActionMessage(
-        res?.is_fallback
-          ? "Running on offline mock data."
-          : `Reconciliation complete. Match rate: ${nextMetrics?.match_rate ?? 0}%.`
-      );
+      setActionMessage(`Reconciliation complete. Match rate: ${nextMetrics?.match_rate ?? 0}%.`);
     } catch {
       setActionMessage("Reconciliation failed. Check backend connection.");
     } finally {

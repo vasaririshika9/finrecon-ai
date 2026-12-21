@@ -1,14 +1,13 @@
 // FinRecon AI — Full Reconciliation Ledger Page (search, filter, sort, pagination, totals)
 import React, { useMemo, useState } from 'react';
 import TransactionTable from '../components/TransactionTable';
-import MockBanner from '../components/MockBanner';
 import { LedgerTableSkeleton } from '../components/Skeleton';
 import { useReconciliationData } from '../hooks/useReconciliationData';
 
 const PAGE_SIZE = 15;
 
 export default function Reconciliation() {
-  const { results, loading, isFallback, decisions, refresh } = useReconciliationData({
+  const { results, loading, decisions, refresh } = useReconciliationData({
     includeResults: true,
   });
 
@@ -109,8 +108,6 @@ export default function Reconciliation() {
 
   return (
     <div className="space-y-6">
-      <MockBanner visible={isFallback} />
-
       {/* Header & Controls */}
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
         <div>

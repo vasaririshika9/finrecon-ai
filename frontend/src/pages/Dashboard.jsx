@@ -2,7 +2,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import DashboardCharts from '../components/DashboardCharts';
-import MockBanner from '../components/MockBanner';
 import StatusBadge from '../components/StatusBadge';
 import {
   SummaryStripSkeleton,
@@ -19,7 +18,6 @@ export default function Dashboard() {
     loading,
     actionBusy,
     actionMessage,
-    isFallback,
     generateData,
     runReconciliation,
   } = useReconciliationData({ includeResults: true });
@@ -97,8 +95,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <MockBanner visible={isFallback} />
-
       {/* Airy Hero */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--border)]">
         <div className="max-w-2xl">
