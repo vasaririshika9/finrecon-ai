@@ -1,99 +1,138 @@
-// FinRecon AI
+// FinRecon AI — Accounting-ledger table for quarantined exceptions
 import React from 'react';
-import { AlertOctagon } from 'lucide-react';
+import StatusBadge from './StatusBadge';
+import { formatMoney, formatDifference, getOneSentenceReason } from '../utils/format';
 
-function getExceptionBadgeTokens(status) {
-  if (status === 'AMOUNT_MISMATCH' || status === 'DATE_MISMATCH') {
-    return {
-      backgroundColor: 'var(--badge-warning-bg)',
-      color: 'var(--badge-warning-text)',
-      borderColor: 'var(--badge-warning-border)',
-    };
-  }
-  return {
-    backgroundColor: 'var(--badge-danger-bg)',
-    color: 'var(--badge-danger-text)',
-    borderColor: 'var(--badge-danger-border)',
-  };
-}
+export default function ExceptionTable({
+  data = [],
+  activeIndex = 0,
+  onSelectIndex,
+  decisions = {},
+}) {
+  const totalLedger = data.reduce((sum, r) => sum + Number(r.ledger_amount ?? 0), 0);
+  const totalDiff = data.reduce((sum, r) => {
+    if (r.amount_difference != null) return sum + Number(r.amount_difference);
+    if (r.ledger_amount != null && r.bank_amount != null) {
+      return sum + Math.abs(Number(r.ledger_amount) - Number(r.bank_amount));
+    }
+    return sum;
+  }, 0);
 
-export default function ExceptionTable({ data = [] }) {
   return (
-    <div className="bg-[var(--color-bg-card)] rounded-xl border border-[var(--color-border)] overflow-hidden shadow-lg">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] overflow-hidden">
+      <div className="px-5 py-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
+            Exception ledger
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            Select any row to bring that exception into the Coverflow review deck above.
+          </p>
+        </div>
+        <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
+          {data.length} items requiring review
+        </span>
+      </div>
+
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-[var(--color-text-secondary)]">
-          <thead className="bg-[var(--color-bg-main)] text-[var(--color-text-primary)] uppercase text-xs font-semibold border-b border-[var(--color-border)]">
-            <tr>
-              <th className="px-6 py-4">Transaction ID</th>
-              <th className="px-6 py-4">Ledger Vendor</th>
-              <th className="px-6 py-4">Issue Type</th>
-              <th className="px-6 py-4">Ledger Amount</th>
-              <th className="px-6 py-4">Bank Amount</th>
-              <th className="px-6 py-4">Difference</th>
-              <th className="px-6 py-4">Confidence</th>
-              <th className="px-6 py-4">Action</th>
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="bg-[var(--bg-subtle)] border-b border-[var(--border)] text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              <th className="px-4 py-3.5 text-left border-r border-[var(--border)]">Reference</th>
+              <th className="px-4 py-3.5 text-left border-r border-[var(--border)]">Date</th>
+              <th className="px-4 py-3.5 text-left border-r border-[var(--border)]">Vendor &amp; reason</th>
+              <th className="px-4 py-3.5 text-right border-r border-[var(--border)]">Ledger</th>
+              <th className="px-4 py-3.5 text-right border-r border-[var(--border)]">Bank</th>
+              <th className="px-4 py-3.5 text-right border-r border-[var(--border)]">Difference</th>
+              <th className="px-4 py-3.5 text-left border-r border-[var(--border)]">Status</th>
+              <th className="px-4 py-3.5 text-right">Confidence</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--color-border)]">
-            {data.map((row, i) => {
-              const txnId = row.transaction_id || row.id || `EXC-${i + 1}`;
-              const vendor = row.ledger_vendor || row.vendor || 'N/A';
-              const status = row.status || row.issue_type || 'EXCEPTION';
-              const lAmt = row.ledger_amount != null ? `₹${parseFloat(row.ledger_amount).toFixed(2)}` : '—';
-              const bAmt = row.bank_amount != null ? `₹${parseFloat(row.bank_amount).toFixed(2)}` : '—';
 
-              let diffText = '—';
-              if (row.amount_difference != null) {
-                diffText = `₹${parseFloat(row.amount_difference).toFixed(2)}`;
-              } else if (row.date_difference_days != null) {
-                diffText = `${row.date_difference_days} days`;
-              } else if (row.difference != null) {
-                diffText = `₹${parseFloat(row.difference).toFixed(2)}`;
-              }
-
-              const conf = row.confidence != null ? Number(row.confidence).toFixed(1) : '30.0';
+          <tbody className="divide-y divide-[var(--border)]">
+            {data.map((row, idx) => {
+              const txnId = row.transaction_id || `EXC-${idx + 1}`;
+              const isSelected = idx === activeIndex;
+              const decision = decisions[txnId];
 
               return (
-                <tr key={i} className="hover:bg-[var(--color-bg-hover)] transition-colors">
-                  <td className="px-6 py-4 font-mono text-xs font-semibold text-[var(--color-text-primary)]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[var(--color-accent)] border border-[var(--color-border)]"></span>
-                      {txnId}
-                    </span>
+                <tr
+                  key={txnId}
+                  onClick={() => onSelectIndex && onSelectIndex(idx)}
+                  className={`cursor-pointer transition-colors ${
+                    isSelected
+                      ? 'bg-[var(--accent-soft)]'
+                      : 'hover:bg-[var(--bg-hover)]'
+                  }`}
+                >
+                  <td className="px-4 py-3.5 font-semibold text-[var(--accent)] tabular-nums border-r border-[var(--border)] whitespace-nowrap">
+                    {txnId}
                   </td>
-                  <td className="px-6 py-4 font-medium text-[var(--color-text-primary)]">{vendor}</td>
-                  <td className="px-6 py-4">
-                    <span
-                      className="px-2.5 py-1 rounded-full text-xs font-semibold border inline-block whitespace-nowrap"
-                      style={getExceptionBadgeTokens(status)}
-                    >
-                      {status}
-                    </span>
+                  <td className="px-4 py-3.5 text-[var(--text-secondary)] tabular-nums border-r border-[var(--border)] whitespace-nowrap">
+                    {row.ledger_date || '—'}
                   </td>
-                  <td className="px-6 py-4 font-mono text-[var(--color-text-primary)]">{lAmt}</td>
-                  <td className="px-6 py-4 font-mono text-[var(--color-text-secondary)]">{bAmt}</td>
-                  <td className="px-6 py-4 font-mono text-xs font-semibold text-[var(--color-text-primary)]">
-                    <span className="px-2 py-1 rounded bg-[var(--color-bg-main)] border border-[var(--color-border)]">
-                      {diffText}
-                    </span>
+                  <td className="px-4 py-3.5 border-r border-[var(--border)]">
+                    <div className="font-medium text-[var(--text-primary)]">
+                      {row.ledger_vendor || 'Unknown'}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)] mt-0.5 max-w-md truncate">
+                      {getOneSentenceReason(row)}
+                    </div>
                   </td>
-                  <td className="px-6 py-4 font-mono text-xs text-[var(--color-text-primary)]">{conf}%</td>
-                  <td className="px-6 py-4">
-                    <button
-                      onClick={() => alert(`Reviewing exception: ${txnId}\nVendor: ${vendor}\nStatus: ${status}\nNotes: ${row.notes || 'Discrepancy flagged for human audit.'}`)}
-                      className="flex items-center gap-1.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-text-on-accent)] transition-colors text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-lg border border-[var(--color-border)]"
-                    >
-                      <AlertOctagon size={14} /> Review
-                    </button>
+                  <td className="px-4 py-3.5 text-right font-medium text-[var(--text-primary)] tabular-nums border-r border-[var(--border)] whitespace-nowrap">
+                    {formatMoney(row.ledger_amount)}
+                  </td>
+                  <td className="px-4 py-3.5 text-right font-medium text-[var(--text-secondary)] tabular-nums border-r border-[var(--border)] whitespace-nowrap">
+                    {formatMoney(row.bank_amount)}
+                  </td>
+                  <td
+                    className="px-4 py-3.5 text-right font-semibold tabular-nums border-r border-[var(--border)] whitespace-nowrap"
+                    style={{ color: 'var(--status-review)' }}
+                  >
+                    {formatDifference(row)}
+                  </td>
+                  <td className="px-4 py-3.5 border-r border-[var(--border)] whitespace-nowrap">
+                    <StatusBadge status={row.status} decision={decision} />
+                  </td>
+                  <td className="px-4 py-3.5 text-right font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                    {row.confidence != null ? `${Number(row.confidence).toFixed(1)}%` : '—'}
                   </td>
                 </tr>
               );
             })}
           </tbody>
+
+          {data.length > 0 && (
+            <tfoot>
+              <tr className="ledger-total-row bg-[var(--bg-subtle)] font-semibold text-[var(--text-primary)]">
+                <td colSpan={3} className="px-4 py-3.5 text-xs uppercase tracking-wider border-r border-[var(--border)]">
+                  Total quarantined exposure ({data.length} records)
+                </td>
+                <td className="px-4 py-3.5 text-right tabular-nums border-r border-[var(--border)] whitespace-nowrap">
+                  {formatMoney(totalLedger)}
+                </td>
+                <td className="px-4 py-3.5 text-right text-xs text-[var(--text-muted)] border-r border-[var(--border)]">
+                  —
+                </td>
+                <td className="px-4 py-3.5 text-right tabular-nums border-r border-[var(--border)] whitespace-nowrap">
+                  {formatMoney(totalDiff)}
+                </td>
+                <td colSpan={2} className="px-4 py-3.5 text-right text-xs text-[var(--text-muted)]">
+                  Ruled audit total
+                </td>
+              </tr>
+            </tfoot>
+          )}
         </table>
+
         {data.length === 0 && (
-          <div className="p-8 text-center text-[var(--color-text-secondary)]">
-            No exceptions found.
+          <div className="p-12 text-center">
+            <p className="text-sm font-medium text-[var(--text-primary)]">
+              No unresolved exceptions
+            </p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              All transactions in the current batch reconciled cleanly.
+            </p>
           </div>
         )}
       </div>

@@ -1,119 +1,235 @@
-// FinRecon AI
-import React, { useEffect, useState } from 'react';
+// FinRecon AI — Full Reconciliation Ledger Page (search, filter, sort, pagination, totals)
+import React, { useMemo, useState } from 'react';
 import TransactionTable from '../components/TransactionTable';
-import { api } from '../services/api';
-import { Loader2, Search, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+import { LedgerTableSkeleton } from '../components/Skeleton';
+import { useReconciliationData } from '../hooks/useReconciliationData';
+
+const PAGE_SIZE = 15;
 
 export default function Reconciliation() {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { results, loading, decisions, refresh } = useReconciliationData({
+    includeResults: true,
+  });
+
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [sortKey, setSortKey] = useState('transaction_id');
+  const [sortDir, setSortDir] = useState('asc');
+  const [page, setPage] = useState(1);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await api.getResults();
-      setData(Array.isArray(res) ? res : []);
-    } catch (err) {
-      setData([]);
-    } finally {
-      setLoading(false);
+  const handleSort = (key) => {
+    setPage(1);
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const filteredAndSorted = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
 
-  const filteredData = data.filter((row) => {
-    const term = searchTerm.toLowerCase();
-    const vendor = (row.ledger_vendor || row.vendor || '').toLowerCase();
-    const bankVendor = (row.bank_vendor || '').toLowerCase();
-    const txnId = (row.transaction_id || row.id || '').toLowerCase();
-    const matchesSearch = vendor.includes(term) || bankVendor.includes(term) || txnId.includes(term);
+    const filtered = results.filter((row) => {
+      const vendor = (row.ledger_vendor || '').toLowerCase();
+      const bankVendor = (row.bank_vendor || '').toLowerCase();
+      const txnId = (row.transaction_id || '').toLowerCase();
+      const matchesSearch =
+        !term || vendor.includes(term) || bankVendor.includes(term) || txnId.includes(term);
 
-    if (statusFilter === 'ALL') return matchesSearch;
-    if (statusFilter === 'MATCHED') return matchesSearch && (row.status === 'MATCHED' || row.status === 'FUZZY_MATCHED');
-    if (statusFilter === 'EXCEPTIONS') return matchesSearch && row.status !== 'MATCHED' && row.status !== 'FUZZY_MATCHED';
-    return matchesSearch && row.status === statusFilter;
-  });
+      if (!matchesSearch) return false;
+      if (statusFilter === 'ALL') return true;
+      if (statusFilter === 'MATCHED_GROUP') {
+        return row.status === 'MATCHED' || row.status === 'FUZZY_MATCHED';
+      }
+      if (statusFilter === 'EXCEPTIONS_GROUP') {
+        return row.status !== 'MATCHED' && row.status !== 'FUZZY_MATCHED';
+      }
+      return row.status === statusFilter;
+    });
 
-  const matchedCount = data.filter(r => r.status === 'MATCHED' || r.status === 'FUZZY_MATCHED').length;
-  const exceptionCount = data.length - matchedCount;
+    const getNumericDiff = (row) => {
+      if (row.amount_difference != null) return Number(row.amount_difference);
+      if (row.date_difference_days != null) return Number(row.date_difference_days);
+      if (row.ledger_amount != null && row.bank_amount != null) {
+        return Math.abs(Number(row.ledger_amount) - Number(row.bank_amount));
+      }
+      return 0;
+    };
+
+    return [...filtered].sort((a, b) => {
+      let va;
+      let vb;
+      if (sortKey === 'ledger_amount' || sortKey === 'confidence') {
+        va = Number(a[sortKey] ?? 0);
+        vb = Number(b[sortKey] ?? 0);
+      } else if (sortKey === 'difference') {
+        va = getNumericDiff(a);
+        vb = getNumericDiff(b);
+      } else {
+        va = String(a[sortKey] ?? '').toLowerCase();
+        vb = String(b[sortKey] ?? '').toLowerCase();
+      }
+
+      if (va < vb) return sortDir === 'asc' ? -1 : 1;
+      if (va > vb) return sortDir === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }, [results, searchTerm, statusFilter, sortKey, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredAndSorted.slice(start, start + PAGE_SIZE);
+  }, [filteredAndSorted, safePage]);
+
+  const totalAmount = useMemo(
+    () => filteredAndSorted.reduce((sum, r) => sum + Number(r.ledger_amount ?? 0), 0),
+    [filteredAndSorted]
+  );
+
+  const totalDifference = useMemo(
+    () =>
+      filteredAndSorted.reduce((sum, r) => {
+        if (r.amount_difference != null) return sum + Number(r.amount_difference);
+        if (r.ledger_amount != null && r.bank_amount != null) {
+          return sum + Math.abs(Number(r.ledger_amount) - Number(r.bank_amount));
+        }
+        return sum;
+      }, 0),
+    [filteredAndSorted]
+  );
+
+  const matchedCount = results.filter(
+    (r) => r.status === 'MATCHED' || r.status === 'FUZZY_MATCHED'
+  ).length;
+  const exceptionCount = results.length - matchedCount;
 
   return (
     <div className="space-y-6">
-      {/* Top Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--color-bg-card)] p-6 rounded-xl border border-[var(--color-border)] shadow-lg">
+      {/* Header & Controls */}
+      <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[var(--border)]">
         <div>
-          <h2 className="text-xl font-bold text-[var(--color-text-primary)]">Reconciliation Hub</h2>
-          <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-            Displaying {filteredData.length} of {data.length} transactions.
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
+            Transaction register
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
+            Reconciliation ledger
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1 tabular-nums">
+            {filteredAndSorted.length} of {results.length} records · {matchedCount} matched · {exceptionCount} exceptions
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 text-[var(--color-text-secondary)]" size={16} />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search vendor or ID..."
-              className="bg-[var(--color-bg-input)] border border-[var(--color-border)] rounded-lg pl-9 pr-4 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] outline-none placeholder:text-[var(--color-text-secondary)] placeholder:opacity-65 w-52"
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search reference or vendor..."
+            aria-label="Search transactions"
+            className="bg-[var(--bg-input)] border border-[var(--border)] rounded-full px-4 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] w-full sm:w-56"
+          />
 
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-[var(--color-bg-input)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] outline-none"
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter by status"
+            className="bg-[var(--bg-input)] border border-[var(--border)] rounded-full px-4 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
           >
-            <option value="ALL">All Statuses</option>
-            <option value="MATCHED">Matched Only</option>
-            <option value="EXCEPTIONS">Exceptions Only</option>
-            <option value="AMOUNT_MISMATCH">Amount Mismatch</option>
-            <option value="DATE_MISMATCH">Date Mismatch</option>
-            <option value="MISSING_BANK_RECORD">Missing Bank</option>
+            <option value="ALL">All statuses</option>
+            <option value="MATCHED_GROUP">All matched</option>
+            <option value="EXCEPTIONS_GROUP">All exceptions</option>
+            <option value="MATCHED">Exact match</option>
+            <option value="FUZZY_MATCHED">Fuzzy match</option>
+            <option value="AMOUNT_MISMATCH">Amount mismatch</option>
+            <option value="DATE_MISMATCH">Date mismatch</option>
+            <option value="MISSING_BANK_RECORD">Missing bank</option>
             <option value="DUPLICATE">Duplicate</option>
             <option value="UNRESOLVED">Unresolved</option>
           </select>
 
           <button
-            onClick={fetchData}
-            className="p-2 bg-[var(--color-bg-main)] hover:bg-[var(--color-bg-hover)] text-[var(--color-text-primary)] rounded-lg border border-[var(--color-border)] transition-colors"
-            title="Refresh transactions"
+            type="button"
+            onClick={refresh}
+            disabled={loading}
+            className="px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-sm font-medium text-[var(--text-primary)] transition-colors disabled:opacity-50 focus-ring"
           >
-            <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+            Refresh
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Summary Chips */}
-      <div className="flex gap-4">
-        <div className="flex items-center gap-2 bg-[var(--color-bg-card)] px-4 py-2 rounded-lg border border-[var(--color-border)] text-sm">
-          <CheckCircle2 size={16} className="text-[var(--color-text-primary)]" />
-          <span className="text-[var(--color-text-secondary)]">Total Matched:</span>
-          <strong className="text-[var(--color-text-primary)]">{matchedCount}</strong>
-        </div>
-        <div className="flex items-center gap-2 bg-[var(--color-bg-card)] px-4 py-2 rounded-lg border border-[var(--color-border)] text-sm">
-          <span className="p-0.5 rounded bg-[var(--color-accent)] text-[var(--color-text-on-accent)]">
-            <AlertCircle size={14} />
-          </span>
-          <span className="text-[var(--color-text-secondary)]">Total Exceptions:</span>
-          <strong className="text-[var(--color-text-primary)]">{exceptionCount}</strong>
-        </div>
-      </div>
-
-      {/* Content */}
+      {/* Ledger Table */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[var(--color-bg-card)] rounded-xl border border-[var(--color-border)]">
-          <Loader2 className="animate-spin text-[var(--color-accent)]" size={36} />
-          <span className="text-sm text-[var(--color-text-secondary)]">Loading reconciliation results...</span>
-        </div>
+        <LedgerTableSkeleton rows={8} />
       ) : (
-        <TransactionTable data={filteredData} />
+        <>
+          <TransactionTable
+            data={paginatedRows}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={handleSort}
+            totalAmount={totalAmount}
+            totalDifference={totalDifference}
+            decisions={decisions}
+          />
+
+          {/* Pagination */}
+          {filteredAndSorted.length > PAGE_SIZE && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <p className="text-xs text-[var(--text-muted)] tabular-nums">
+                Showing {(safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, filteredAndSorted.length)} of{' '}
+                {filteredAndSorted.length}
+              </p>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40 focus-ring"
+                >
+                  Previous
+                </button>
+                {Array.from({ length: totalPages }).map((_, idx) => {
+                  const num = idx + 1;
+                  const active = num === safePage;
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setPage(num)}
+                      className={`w-8 h-8 rounded-full text-xs font-semibold tabular-nums border transition-colors focus-ring ${
+                        active
+                          ? 'bg-[var(--accent)] text-[var(--text-on-accent)] border-[var(--accent)]'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
+                      {num}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40 focus-ring"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -1,235 +1,296 @@
-// FinRecon AI
-import React, { useEffect, useState } from 'react';
-import { Database, Play, RefreshCw, FileText, CheckSquare, AlertTriangle, HelpCircle } from 'lucide-react';
-import MetricCard from '../components/MetricCard';
-import ReconciliationChart from '../components/ReconciliationChart';
-import { api } from '../services/api';
+// FinRecon AI — Dashboard Page
+import React from 'react';
+import { Link } from 'react-router-dom';
+import DashboardCharts from '../components/DashboardCharts';
+import StatusBadge from '../components/StatusBadge';
+import {
+  SummaryStripSkeleton,
+  ChartGridSkeleton,
+  LedgerTableSkeleton,
+} from '../components/Skeleton';
+import { useReconciliationData } from '../hooks/useReconciliationData';
+import { formatMoney } from '../utils/format';
 
 export default function Dashboard() {
-  const [loading, setLoading] = useState(false);
-  const [actionMessage, setActionMessage] = useState(null);
-  const [metrics, setMetrics] = useState(null);
-  const [isFallback, setIsFallback] = useState(false);
+  const {
+    metrics,
+    results,
+    loading,
+    actionBusy,
+    actionMessage,
+    generateData,
+    runReconciliation,
+  } = useReconciliationData({ includeResults: true });
 
-  useEffect(() => {
-    let mounted = true;
-    api.getSummary().then((data) => {
-      if (!mounted) return;
-      const m = data.metrics || data.summary;
-      if (m) setMetrics(m);
-      setIsFallback(Boolean(data.is_fallback));
-      if (data.is_fallback) {
-        setActionMessage('Offline fallback active: backend unreachable, showing mock metrics.');
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const handleGenerate = async () => {
-    setLoading(true);
-    setActionMessage('Generating synthetic financial transactions...');
-    try {
-      const res = await api.generateData();
-      setActionMessage(res.message || 'Synthetic data generated successfully!');
-    } catch (err) {
-      setActionMessage('Failed generating data. Check backend connection.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleReconcile = async () => {
-    setLoading(true);
-    setActionMessage('Running reconciliation engine across Ledger, Bank, and Gateway...');
-    try {
-      const data = await api.runReconciliation();
-      const m = data.metrics || data.summary;
-      setMetrics(m);
-      setIsFallback(Boolean(data.is_fallback));
-      if (data.is_fallback) {
-        setActionMessage('Offline fallback active: backend unreachable, showing mock metrics.');
-      } else {
-        setActionMessage(`Reconciliation complete! Match rate: ${m.match_rate}%`);
-      }
-    } catch (err) {
-      setActionMessage('Reconciliation failed. Check backend connection.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const total = metrics?.total_records ?? 0;
-  const matchRate = metrics?.match_rate != null ? `${metrics.match_rate}%` : '0.0%';
-  const exceptionsCount = (metrics?.amount_mismatches ?? 0) +
+  const totalRecords = metrics?.total_records ?? 0;
+  const matchRate = metrics?.match_rate != null ? `${Number(metrics.match_rate).toFixed(1)}%` : '0.0%';
+  const exceptionsCount =
+    (metrics?.amount_mismatches ?? 0) +
     (metrics?.date_mismatches ?? 0) +
     (metrics?.missing_records ?? 0) +
     (metrics?.duplicates ?? 0) +
     (metrics?.unresolved_exceptions ?? 0);
-  const reviewCount = exceptionsCount;
+  const humanReviewCount = exceptionsCount;
+
+  const totalLedgerVolume = results
+    .filter((r) => r.status !== 'DUPLICATE')
+    .reduce((sum, r) => sum + Number(r.ledger_amount ?? 0), 0);
+
+  const volumeByStatus = (predicate) =>
+    results.filter(predicate).reduce((sum, r) => sum + Number(r.ledger_amount ?? 0), 0);
 
   const auditRows = [
     {
-      label: 'Exact Matches (100% confidence):',
-      value: metrics?.exact_matches ?? 0,
-      dotStyle: { backgroundColor: 'var(--badge-matched-bg)', borderColor: 'var(--color-border)' },
+      category: 'Exact matches',
+      status: 'MATCHED',
+      policy: 'Auto-resolved (95–100% confidence)',
+      count: metrics?.exact_matches ?? 0,
+      volume: volumeByStatus((r) => r.status === 'MATCHED'),
     },
     {
-      label: 'Fuzzy Vendor Matches (75-94% confidence):',
-      value: metrics?.fuzzy_matches ?? 0,
-      dotStyle: { backgroundColor: 'var(--color-accent)', borderColor: 'var(--color-border)' },
+      category: 'Fuzzy vendor matches',
+      status: 'FUZZY_MATCHED',
+      policy: 'Auto-resolved (75–94% confidence)',
+      count: metrics?.fuzzy_matches ?? 0,
+      volume: volumeByStatus((r) => r.status === 'FUZZY_MATCHED'),
     },
     {
-      label: 'Amount Mismatches:',
-      value: metrics?.amount_mismatches ?? 0,
-      dotStyle: { backgroundColor: 'var(--color-accent-hover)', borderColor: 'var(--color-border)' },
+      category: 'Amount mismatches',
+      status: 'AMOUNT_MISMATCH',
+      policy: 'Needs review (50–74% confidence)',
+      count: metrics?.amount_mismatches ?? 0,
+      volume: volumeByStatus((r) => r.status === 'AMOUNT_MISMATCH'),
     },
     {
-      label: 'Date Mismatches:',
-      value: metrics?.date_mismatches ?? 0,
-      dotStyle: { backgroundColor: 'var(--color-text-secondary)', borderColor: 'var(--color-border)' },
+      category: 'Date mismatches',
+      status: 'DATE_MISMATCH',
+      policy: 'Needs review (>3 day gap)',
+      count: metrics?.date_mismatches ?? 0,
+      volume: volumeByStatus((r) => r.status === 'DATE_MISMATCH'),
     },
     {
-      label: 'Missing Bank Records:',
-      value: metrics?.missing_records ?? 0,
-      dotStyle: { backgroundColor: 'var(--color-bg-main)', borderColor: 'var(--color-accent)' },
+      category: 'Missing bank records',
+      status: 'MISSING_BANK_RECORD',
+      policy: 'Exception (absent from bank)',
+      count: metrics?.missing_records ?? 0,
+      volume: volumeByStatus((r) => r.status === 'MISSING_BANK_RECORD'),
     },
     {
-      label: 'Duplicate Bank Entries:',
-      value: metrics?.duplicates ?? 0,
-      dotStyle: { backgroundColor: 'var(--color-bg-hover)', borderColor: 'var(--color-border)' },
+      category: 'Duplicate bank entries',
+      status: 'DUPLICATE',
+      policy: 'Exception (repeated bank debit)',
+      count: metrics?.duplicates ?? 0,
+      volume: volumeByStatus((r) => r.status === 'DUPLICATE'),
     },
     {
-      label: 'Unresolved Exceptions:',
-      value: metrics?.unresolved_exceptions ?? 0,
-      dotStyle: { backgroundColor: 'var(--color-accent)', borderColor: 'var(--color-text-primary)' },
+      category: 'Unresolved discrepancies',
+      status: 'UNRESOLVED',
+      policy: 'Exception (amount & date differ)',
+      count: metrics?.unresolved_exceptions ?? 0,
+      volume: volumeByStatus((r) => r.status === 'UNRESOLVED'),
     },
   ];
 
+  const totalAuditCount = auditRows.reduce((sum, row) => sum + row.count, 0);
+
   return (
-    <div className="space-y-6">
-      {/* Top Banner & Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between bg-[var(--color-bg-card)] p-6 rounded-xl border border-[var(--color-border)] shadow-lg gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-[var(--color-text-primary)] mb-1">Welcome to FinRecon AI</h2>
-          <p className="text-[var(--color-text-secondary)] text-sm">
-            Autonomous multi-source financial transaction reconciliation controller.
+    <div className="space-y-8">
+      {/* Airy Hero */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--border)]">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
+            Multi-source reconciliation
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] mt-2">
+            Autonomous Finance Controller
+          </h1>
+          <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2 leading-relaxed">
+            Compare internal ledger entries, bank statements, and payment gateway settlements with confidence-scored audit transparency.
           </p>
           {actionMessage && (
-            <p
-              className={`text-xs font-semibold mt-3 px-3 py-1.5 rounded-md border w-fit ${
-                isFallback
-                  ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)] border-[var(--color-border)]'
-                  : 'bg-[var(--color-bg-main)] text-[var(--color-text-primary)] border-[var(--color-accent)]'
-              }`}
-            >
-              {isFallback ? '⚠️' : 'ℹ️'} {actionMessage}
+            <p className="mt-3 text-xs font-medium text-[var(--accent)]">
+              {actionMessage}
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-3">
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <button
-            onClick={handleGenerate}
-            disabled={loading}
-            className="flex items-center gap-2 bg-[var(--color-bg-main)] hover:bg-[var(--color-bg-hover)] text-[var(--color-text-primary)] px-4 py-2.5 rounded-lg font-medium transition-colors border border-[var(--color-border)] disabled:opacity-50 text-sm"
+            type="button"
+            onClick={generateData}
+            disabled={actionBusy}
+            className="px-5 py-2.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-sm font-semibold text-[var(--text-primary)] transition-colors disabled:opacity-50 focus-ring"
           >
-            <Database size={18} /> Generate Data
+            Generate data
           </button>
           <button
-            onClick={handleReconcile}
-            disabled={loading}
-            className="flex items-center gap-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-text-on-accent)] px-5 py-2.5 rounded-lg font-semibold transition-colors shadow-lg border border-[var(--color-border)] disabled:opacity-50 text-sm"
+            type="button"
+            onClick={runReconciliation}
+            disabled={actionBusy}
+            className="px-6 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-sm font-semibold text-[var(--text-on-accent)] transition-colors disabled:opacity-50 focus-ring"
           >
-            {loading ? <RefreshCw className="animate-spin" size={18} /> : <Play size={18} />} Run Reconciliation
+            {actionBusy ? 'Processing...' : 'Run reconciliation'}
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Metrics Cards */}
-      {metrics && (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <MetricCard
-              title="Total Ledger Records"
-              value={total}
-              icon={FileText}
-              tone="neutral"
-            />
-            <MetricCard
-              title="Autonomous Match Rate"
-              value={matchRate}
-              icon={CheckSquare}
-              tone="accent"
-            />
-            <MetricCard
-              title="Exceptions Detected"
-              value={exceptionsCount}
-              icon={AlertTriangle}
-              tone="warning"
-            />
-            <MetricCard
-              title="Human Review Required"
-              value={reviewCount}
-              icon={HelpCircle}
-              tone="neutral"
-            />
+      {/* Summary Strip */}
+      {loading ? (
+        <SummaryStripSkeleton />
+      ) : (
+        <section
+          aria-label="Reconciliation summary"
+          className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] overflow-hidden"
+        >
+          <div className="p-6 border-b lg:border-b-0 border-r border-[var(--border)]">
+            <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Total records
+            </p>
+            <p className="text-3xl font-bold text-[var(--text-primary)] tabular-nums mt-2">
+              {totalRecords}
+            </p>
+            <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">
+              {formatMoney(totalLedgerVolume)} ledger volume
+            </p>
           </div>
 
-          {/* Charts & System Breakdown */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-1">
-              <ReconciliationChart data={metrics} />
-            </div>
-
-            <div className="lg:col-span-2 bg-[var(--color-bg-card)] p-6 rounded-xl border border-[var(--color-border)] shadow-lg flex flex-col justify-between">
-              <div>
-                <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-4">
-                  Controller Audit Summary
-                </h3>
-                <div className="space-y-3 text-[var(--color-text-secondary)] text-sm">
-                  {auditRows.map((row) => (
-                    <div
-                      key={row.label}
-                      className="flex items-center justify-between p-3 bg-[var(--color-bg-main)] rounded-lg border border-[var(--color-border)]"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <span className="w-2.5 h-2.5 rounded-full border" style={row.dotStyle}></span>
-                        {row.label}
-                      </span>
-                      <strong className="text-[var(--color-text-primary)] font-mono">{row.value}</strong>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 p-4 bg-[var(--color-bg-main)] rounded-lg border border-[var(--color-border)]">
-                <p className="text-xs text-[var(--color-text-secondary)] italic">
-                  "FinRecon AI operates on an honest reconciliation policy: unresolved transactions and discrepancies are explicitly separated from verified matches for human controller audit."
-                </p>
-              </div>
-            </div>
+          <div className="p-6 border-b lg:border-b-0 lg:border-r border-[var(--border)]">
+            <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Match rate
+            </p>
+            <p
+              className="text-3xl font-bold tabular-nums mt-2"
+              style={{ color: 'var(--status-matched)' }}
+            >
+              {matchRate}
+            </p>
+            <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">
+              {metrics?.matched_records ?? 0} auto-resolved
+            </p>
           </div>
-        </>
+
+          <div className="p-6 border-r border-[var(--border)]">
+            <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Exceptions
+            </p>
+            <p
+              className="text-3xl font-bold tabular-nums mt-2"
+              style={{ color: 'var(--status-exception)' }}
+            >
+              {exceptionsCount}
+            </p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              Quarantined for audit
+            </p>
+          </div>
+
+          <div className="p-6">
+            <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              Human review
+            </p>
+            <p
+              className="text-3xl font-bold tabular-nums mt-2"
+              style={{ color: 'var(--status-review)' }}
+            >
+              {humanReviewCount}
+            </p>
+            <Link
+              to="/exceptions"
+              className="inline-block text-xs font-semibold text-[var(--accent)] hover:underline mt-1"
+            >
+              Open review queue
+            </Link>
+          </div>
+        </section>
       )}
 
-      {/* Empty State */}
-      {!metrics && !loading && (
-        <div className="h-72 flex flex-col items-center justify-center border-2 border-dashed border-[var(--color-border)] rounded-xl text-[var(--color-text-secondary)] p-8 text-center bg-[var(--color-bg-card)]">
-          <div className="p-3 rounded-xl bg-[var(--color-accent)] text-[var(--color-text-on-accent)] mb-4">
-            <Database size={32} />
+      {/* Charts */}
+      {loading ? (
+        <ChartGridSkeleton />
+      ) : (
+        <DashboardCharts metrics={metrics} results={results} />
+      )}
+
+      {/* Audit Summary as an Accounting Ledger Table */}
+      {loading ? (
+        <LedgerTableSkeleton rows={7} />
+      ) : (
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                Controller audit summary
+              </h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Ledger reconciliation breakdown by resolution classification
+              </p>
+            </div>
+            <Link
+              to="/reconciliation"
+              className="px-3.5 py-1.5 rounded-full border border-[var(--border)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors focus-ring"
+            >
+              View full ledger
+            </Link>
           </div>
-          <h4 className="text-[var(--color-text-primary)] font-medium mb-1">No Reconciliation Batch Loaded</h4>
-          <p className="text-sm max-w-md text-[var(--color-text-secondary)] mb-4">
-            Click <strong>Generate Data</strong> to populate internal ledger and statements, then click <strong>Run Reconciliation</strong> to view real-time matching metrics.
-          </p>
-          <button
-            onClick={handleReconcile}
-            className="flex items-center gap-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-text-on-accent)] px-4 py-2 rounded-lg text-sm font-semibold transition-colors border border-[var(--color-border)]"
-          >
-            <Play size={16} /> Run First Reconciliation
-          </button>
-        </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="bg-[var(--bg-subtle)] border-b border-[var(--border)] text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <th className="px-5 py-3.5 text-left border-r border-[var(--border)]">Classification</th>
+                  <th className="px-5 py-3.5 text-left border-r border-[var(--border)]">Status</th>
+                  <th className="px-5 py-3.5 text-left border-r border-[var(--border)]">Controller rule</th>
+                  <th className="px-5 py-3.5 text-right border-r border-[var(--border)]">Share</th>
+                  <th className="px-5 py-3.5 text-right border-r border-[var(--border)]">Count</th>
+                  <th className="px-5 py-3.5 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {auditRows.map((row) => {
+                  const pct = totalAuditCount > 0 ? ((row.count / totalAuditCount) * 100).toFixed(1) : '0.0';
+                  return (
+                    <tr key={row.category} className="hover:bg-[var(--bg-hover)] transition-colors">
+                      <td className="px-5 py-3.5 font-medium text-[var(--text-primary)] border-r border-[var(--border)] whitespace-nowrap">
+                        {row.category}
+                      </td>
+                      <td className="px-5 py-3.5 border-r border-[var(--border)] whitespace-nowrap">
+                        <StatusBadge status={row.status} />
+                      </td>
+                      <td className="px-5 py-3.5 text-xs text-[var(--text-secondary)] border-r border-[var(--border)]">
+                        {row.policy}
+                      </td>
+                      <td className="px-5 py-3.5 text-right text-[var(--text-secondary)] tabular-nums border-r border-[var(--border)] whitespace-nowrap">
+                        {pct}%
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-semibold text-[var(--text-primary)] tabular-nums border-r border-[var(--border)] whitespace-nowrap">
+                        {row.count}
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                        {formatMoney(row.volume)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="ledger-total-row bg-[var(--bg-subtle)] font-semibold text-[var(--text-primary)]">
+                  <td colSpan={3} className="px-5 py-3.5 text-xs uppercase tracking-wider border-r border-[var(--border)]">
+                    Total batch audited (incl. duplicate bank lines)
+                  </td>
+                  <td className="px-5 py-3.5 text-right tabular-nums border-r border-[var(--border)]">
+                    100.0%
+                  </td>
+                  <td className="px-5 py-3.5 text-right tabular-nums border-r border-[var(--border)]">
+                    {totalAuditCount}
+                  </td>
+                  <td className="px-5 py-3.5 text-right tabular-nums whitespace-nowrap">
+                    {formatMoney(results.reduce((s, r) => s + Number(r.ledger_amount ?? 0), 0))}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
       )}
     </div>
   );
