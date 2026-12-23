@@ -1,50 +1,21 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from '../services/api';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    const handleSessionExpired = () => {
-      if (active) setUser(null);
-    };
-
-    window.addEventListener('finrecon:session-expired', handleSessionExpired);
-    api.getSession()
-      .then((session) => {
-        if (active) setUser(session);
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-      window.removeEventListener('finrecon:session-expired', handleSessionExpired);
-    };
+  const enterUsername = useCallback((username) => {
+    setUser({ username });
   }, []);
 
-  const login = useCallback(async (credentials) => {
-    const session = await api.login(credentials);
-    setUser(session);
-    return session;
-  }, []);
-
-  const logout = useCallback(async () => {
-    await api.logout();
+  const logout = useCallback(() => {
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout }),
-    [user, loading, login, logout]
+    () => ({ user, enterUsername, logout }),
+    [user, enterUsername, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

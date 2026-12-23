@@ -1,6 +1,6 @@
 // FinRecon AI — Dashboard Page
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import DashboardCharts from '../components/DashboardCharts';
 import StatusBadge from '../components/StatusBadge';
 import {
@@ -12,6 +12,9 @@ import { useReconciliationData } from '../hooks/useReconciliationData';
 import { formatMoney } from '../utils/format';
 
 export default function Dashboard() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [welcomeMessage] = useState(location.state?.welcome || '');
   const {
     metrics,
     results,
@@ -21,6 +24,12 @@ export default function Dashboard() {
     generateData,
     runReconciliation,
   } = useReconciliationData({ includeResults: true });
+
+  useEffect(() => {
+    if (location.state?.welcome) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
 
   const totalRecords = metrics?.total_records ?? 0;
   const matchRate = metrics?.match_rate != null ? `${Number(metrics.match_rate).toFixed(1)}%` : '0.0%';
@@ -107,6 +116,11 @@ export default function Dashboard() {
           <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2 leading-relaxed">
             Compare internal ledger entries, bank statements, and payment gateway settlements with confidence-scored audit transparency.
           </p>
+          {welcomeMessage && (
+            <p className="mt-3 text-sm font-semibold text-[var(--accent)]" role="status">
+              {welcomeMessage}
+            </p>
+          )}
           {actionMessage && (
             <p className="mt-3 text-xs font-medium text-[var(--accent)]">
               {actionMessage}

@@ -24,16 +24,6 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error?.response?.status === 401 && typeof window !== "undefined") {
-      window.dispatchEvent(new Event("finrecon:session-expired"));
-    }
-    return Promise.reject(error);
-  }
-);
-
 function tagFallbackArray(items) {
   const copy = items.map((item) => ({ ...item }));
   Object.defineProperty(copy, "isFallback", { value: true, enumerable: false });
@@ -45,21 +35,6 @@ function tagFallbackArray(items) {
 // ==========================================
 
 export const api = {
-  login: async (credentials) => {
-    const res = await apiClient.post("/auth/login", credentials);
-    return res.data;
-  },
-
-  getSession: async () => {
-    const res = await apiClient.get("/auth/me");
-    return res.data;
-  },
-
-  logout: async () => {
-    const res = await apiClient.post("/auth/logout");
-    return res.data;
-  },
-
   checkHealth: async () => {
     try {
       const res = await apiClient.get("/health");

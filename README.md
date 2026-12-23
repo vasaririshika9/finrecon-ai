@@ -9,19 +9,27 @@
 
 ## Sign-in and backend configuration
 
-The frontend uses a dedicated sign-in page and protects all dashboard routes. The FastAPI backend authenticates one environment-provisioned account and issues a signed, HttpOnly session cookie; it does not store passwords or expose credentials to the browser. The dashboard API endpoints require that session.
+The frontend uses a dedicated sign-in page and protects all dashboard routes. Users enter a username and an approved email address, then verify a one-time code sent by the backend. After verification, the backend issues a signed, HttpOnly session cookie; dashboard API endpoints continue to require that session. User profiles and one-time challenges are stored in PostgreSQL. Only email addresses explicitly listed in `FINRECON_ALLOWED_EMAILS` can create or use a profile.
 
-Generate the account configuration locally from the backend directory:
+Generate a session signing key locally from the backend directory:
 
 ```powershell
 python generate_auth_config.py
 ```
 
-Add the generated `FINRECON_USERNAME`, `FINRECON_PASSWORD_HASH`, and `FINRECON_SESSION_SECRET` values to the backend deployment's environment variables only. Do not put these values in frontend variables, commit them, or paste them into source files. Set `APP_ENV=production` in the production backend environment to enable Secure session cookies, and ensure `FRONTEND_URL` / `ALLOWED_ORIGINS` include the deployed frontend origin. For local development, the default allowlist includes the Vite origins on port 5173.
+Configure these values in the backend environment only; never put them in frontend variables or source files:
 
-The frontend sends API requests through a same-origin `/api` proxy (Vercel rewrite in `frontend/vercel.json`; Vite proxy locally). Set the Vercel `VITE_API_URL` environment variable to `/api` so browsers keep the HttpOnly session cookie on the frontend origin rather than treating it as a third-party cookie. For local development, run the FastAPI backend on `127.0.0.1:8000`.
+- `FINRECON_DATABASE_URL`: persistent PostgreSQL connection URL. Use the provider's SSL-enabled connection string in production.
+- `FINRECON_SESSION_SECRET`: the generated signing key; keep it at least 32 characters and stable across restarts.
+- `FINRECON_ALLOWED_EMAILS`: comma-separated approved email addresses. New profiles are created after an approved address verifies its first code.
+- `FINRECON_SMTP_HOST`, `FINRECON_SMTP_PORT`, `FINRECON_SMTP_USERNAME`, `FINRECON_SMTP_PASSWORD`, and `FINRECON_SMTP_FROM`: SMTP delivery settings. The backend requires STARTTLS.
+- `FINRECON_INITIAL_USERNAME` and `FINRECON_INITIAL_EMAIL` (optional): reserve an existing username/email pair during migration. The email must also be in the allowlist.
 
-Deploy the backend authentication changes before using the new login page; the currently configured Render API must be updated with these backend changes and environment values. Username and password limits are both 10 characters as required by the login form.
+Set `APP_ENV=production` in the production backend environment to enable Secure session cookies, and ensure `FRONTEND_URL` / `ALLOWED_ORIGINS` include the deployed frontend origin. For local development, the default allowlist includes the Vite origins on port 5173. Copy the updated `backend/.env.example` for local configuration. Do not commit `.env` files.
+
+The frontend sends API requests through a same-origin `/api` proxy (Vercel rewrite in `frontend/vercel.json`; Vite proxy locally). Set the Vercel `VITE_API_URL` environment variable to `/api` so browsers keep the HttpOnly session cookie on the frontend origin rather than treating it as a third-party cookie. For local development, leave `VITE_API_URL` unset or set it to `/api`, and run the FastAPI backend on `127.0.0.1:8000`.
+
+Deploy the backend authentication changes and set the PostgreSQL, SMTP, signing-key, and allowed-email environment variables on Render before using the new login page. Set matching values in the local backend environment for development. Vercel continues to call the backend through the existing same-origin `/api` rewrite. The current backend environment variables `FINRECON_USERNAME` and `FINRECON_PASSWORD_HASH` are no longer used.
 
 ## Overview of FinRecon AI 
 
@@ -155,7 +163,7 @@ Features include:
 - Data-driven insights for finance teams
 
 Charts are built using Recharts for clear and interactive visualization.
-![Reconciliation Screenshot](screenshots/Reconciliation.png)
+
 ---
 
 ## 🔄 Intelligent Transaction Reconciliation
@@ -177,7 +185,7 @@ The reconciliation engine performs:
 - Missing record detection
 - Duplicate transaction detection
 - Unresolved transaction identification
-
+![AI Insights ](screenshots/ai.png)
 ---
 
 ## 🎯 Confidence-Based Matching

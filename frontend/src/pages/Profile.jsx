@@ -1,20 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Profile() {
   const { user, logout } = useAuth();
-  const [logoutError, setLogoutError] = useState('');
-  const username = user?.username || 'Authenticated user';
+  const username = user?.username || 'Workspace user';
 
-  const handleLogout = async () => {
-    setLogoutError('');
-    try {
-      await logout();
-    } catch {
-      setLogoutError('Could not securely end your session. Please try again.');
-    }
-  };
+  const handleLogout = () => logout();
 
   return (
     <div className="max-w-3xl space-y-8">
@@ -26,7 +18,7 @@ export default function Profile() {
           Profile
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Your authenticated FinRecon workspace identity.
+          Your FinRecon workspace identity.
         </p>
       </header>
 
@@ -36,7 +28,7 @@ export default function Profile() {
             <UserRound size={23} />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-medium text-[var(--text-muted)]">Signed in as</p>
+            <p className="text-xs font-medium text-[var(--text-muted)]">Username</p>
             <h2 className="mt-1 break-all text-lg font-semibold text-[var(--text-primary)]">
               {username}
             </h2>
@@ -46,18 +38,12 @@ export default function Profile() {
         <div className="mt-7 flex items-start gap-3 rounded-xl border border-[var(--status-matched-border)] bg-[var(--status-matched-bg)] p-4">
           <ShieldCheck className="mt-0.5 shrink-0 text-[var(--status-matched)]" size={18} />
           <div>
-            <p className="text-sm font-semibold text-[var(--text-primary)]">Session protected</p>
+            <p className="text-sm font-semibold text-[var(--text-primary)]">Workspace access</p>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-              Your session is managed by the FinRecon backend. Your password is never saved in this browser.
+              The username is used for display only and is not stored or sent to the server.
             </p>
           </div>
         </div>
-
-        {logoutError && (
-          <p className="mt-5 text-sm text-[var(--status-exception)]" role="alert">
-            {logoutError}
-          </p>
-        )}
 
         <button
           type="button"

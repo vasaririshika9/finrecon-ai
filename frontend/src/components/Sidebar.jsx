@@ -14,16 +14,10 @@ const NAV_LINKS = [
 
 export default function Sidebar({ mobileOpen = false, onClose }) {
   const { logout } = useAuth();
-  const [logoutError, setLogoutError] = React.useState('');
 
-  const handleLogout = async () => {
-    setLogoutError('');
-    try {
-      await logout();
-      onClose?.();
-    } catch {
-      setLogoutError('Could not securely end your session. Please try again.');
-    }
+  const handleLogout = () => {
+    logout();
+    onClose?.();
   };
 
   return (
@@ -86,11 +80,6 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
         </div>
 
         <div className="px-4 py-5 border-t border-[var(--border)]">
-          {logoutError && (
-            <p className="mb-3 text-xs leading-relaxed text-[var(--status-exception)]" role="alert">
-              {logoutError}
-            </p>
-          )}
           <button
             type="button"
             onClick={handleLogout}

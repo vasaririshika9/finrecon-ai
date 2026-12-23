@@ -14,11 +14,7 @@ const Assistant = lazy(() => import('./pages/Assistant'));
 const Profile = lazy(() => import('./pages/Profile'));
 
 function ProtectedApplication() {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return <div className="auth-loading" role="status">Checking your session...</div>;
-  }
+  const { user } = useAuth();
   return user ? <Outlet /> : <Navigate to="/login" replace />;
 }
 
