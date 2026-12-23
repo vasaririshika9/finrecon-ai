@@ -1,15 +1,31 @@
 // FinRecon — Minimal airy sidebar (desktop fixed rail, mobile drawer)
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const NAV_LINKS = [
   { name: 'Dashboard', path: '/', subtitle: 'Overview & audit' },
   { name: 'Reconciliation', path: '/reconciliation', subtitle: 'Full ledger' },
   { name: 'Exceptions', path: '/exceptions', subtitle: 'Review queue' },
   { name: 'Insights', path: '/ai-insights', subtitle: 'Controller chat' },
+  { name: 'AI Assistant', path: '/ai-assistant', subtitle: 'Ask your controller' },
+  { name: 'Profile', path: '/profile', subtitle: 'Account & security' },
 ];
 
 export default function Sidebar({ mobileOpen = false, onClose }) {
+  const { logout } = useAuth();
+  const [logoutError, setLogoutError] = React.useState('');
+
+  const handleLogout = async () => {
+    setLogoutError('');
+    try {
+      await logout();
+      onClose?.();
+    } catch {
+      setLogoutError('Could not securely end your session. Please try again.');
+    }
+  };
+
   return (
     <>
       {mobileOpen && (
@@ -69,9 +85,20 @@ export default function Sidebar({ mobileOpen = false, onClose }) {
           </nav>
         </div>
 
-        <div className="px-6 py-5 border-t border-[var(--border)]">
-          <p className="text-xs font-medium text-[var(--text-secondary)]">Audit policy</p>
-          <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+        <div className="px-4 py-5 border-t border-[var(--border)]">
+          {logoutError && (
+            <p className="mb-3 text-xs leading-relaxed text-[var(--status-exception)]" role="alert">
+              {logoutError}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full px-4 py-3 rounded-xl text-left text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors focus-ring"
+          >
+            Logout
+          </button>
+          <p className="px-2 pt-4 text-xs text-[var(--text-muted)] leading-relaxed">
             Uncertain matches are separated for human review rather than forced.
           </p>
         </div>
