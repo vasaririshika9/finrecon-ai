@@ -200,3 +200,533 @@
     background-color: var(--skeleton-base);
   }
 }
+
+/* ============================================================================
+ * Corolla Gleam — 27-Slab 3D Iridescent Glass Ring (Login visual)
+ * Pure white background (#FFFFFF) with warm #D9703E & cool #5B61CF thin film
+ * ============================================================================ */
+.profile-page-surface {
+  background-color: #FFFFFF;
+  color: #18181B;
+}
+
+.corolla-stage {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+@media (min-width: 640px) {
+  .corolla-stage {
+    height: 500px;
+  }
+}
+
+@media (min-width: 768px) {
+  .corolla-stage {
+    height: 550px;
+  }
+}
+
+.corolla-stage:active {
+  cursor: grabbing;
+}
+
+.corolla-halo {
+  position: absolute;
+  width: min(460px, 86vw);
+  height: min(460px, 86vw);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 38% 36%,
+    rgba(217, 112, 62, 0.14) 0%,
+    rgba(91, 97, 207, 0.14) 42%,
+    rgba(232, 213, 255, 0.12) 64%,
+    rgba(255, 255, 255, 0) 78%
+  );
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+.corolla-perspective {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.corolla-ring {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.corolla-slab {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  backface-visibility: visible;
+  background:
+    linear-gradient(
+      148deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(217, 112, 62, 0.38) 22%,
+      rgba(255, 224, 214, 0.52) 38%,
+      rgba(184, 234, 255, 0.44) 56%,
+      rgba(91, 97, 207, 0.42) 76%,
+      rgba(236, 202, 255, 0.56) 90%,
+      rgba(255, 255, 255, 0.90) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 0 14px rgba(255, 255, 255, 0.85),
+    inset 0 -8px 18px rgba(91, 97, 207, 0.18),
+    inset 0 8px 16px rgba(217, 112, 62, 0.16),
+    0 12px 28px rgba(91, 97, 207, 0.08);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  filter: hue-rotate(calc(var(--slab-hue) * 0.12));
+  will-change: transform;
+}
+
+@keyframes corolla-film-flow {
+  0% {
+    transform: translateY(-45%) rotate(16deg);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translateY(45%) rotate(16deg);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-45%) rotate(16deg);
+    opacity: 0.42;
+  }
+}
+
+.corolla-slab-sheen {
+  position: absolute;
+  inset: -35%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.78) 38%,
+    rgba(217, 112, 62, 0.24) 52%,
+    rgba(91, 97, 207, 0.24) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: corolla-film-flow 7.5s ease-in-out infinite;
+  animation-delay: var(--slab-delay, 0s);
+  pointer-events: none;
+}
+
+.corolla-floor-shadow {
+  position: absolute;
+  bottom: 44px;
+  width: min(300px, 60vw);
+  height: 28px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(91, 97, 207, 0.14) 0%,
+    rgba(217, 112, 62, 0.08) 48%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+.profile-glass-card {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(91, 97, 207, 0.18);
+  box-shadow:
+    0 20px 50px rgba(91, 97, 207, 0.08),
+    0 4px 16px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.profile-input {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid #E2E0EC;
+  background-color: #FFFFFF;
+  color: #18181B;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.profile-input::placeholder {
+  color: #9CA3AF;
+}
+
+.profile-input:hover {
+  border-color: rgba(91, 97, 207, 0.42);
+}
+
+.profile-input:focus {
+  outline: none;
+  border-color: #5B61CF;
+  box-shadow: 0 0 0 4px rgba(91, 97, 207, 0.12);
+}
+
+.profile-input--error {
+  border-color: #D9703E;
+}
+
+.profile-input--error:focus {
+  border-color: #D9703E;
+  box-shadow: 0 0 0 4px rgba(217, 112, 62, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corolla-slab-sheen {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
+/* Animated sign-in experience */
+.login-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: #ffffff;
+}
+
+.login-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46vh;
+  padding: 1.25rem 1rem 0.5rem;
+  background: #ffffff;
+}
+
+.login-visual-content {
+  width: min(100%, 620px);
+  text-align: center;
+}
+
+.login-visual .corolla-stage {
+  height: min(39vh, 380px);
+  min-height: 280px;
+}
+
+.login-brand {
+  margin-top: -0.75rem;
+}
+
+.login-brand-name {
+  color: #24233a;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+}
+
+.login-brand-tagline {
+  margin-top: 0.45rem;
+  color: #77768a;
+  font-size: 0.82rem;
+  letter-spacing: 0.01em;
+}
+
+.login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54vh;
+  padding: 2rem 1.5rem 3rem;
+  background: #ffffff;
+}
+
+.login-panel-inner {
+  width: min(100%, 420px);
+}
+
+.login-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #25243b;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+}
+
+.login-mark {
+  display: inline-flex;
+  height: 2.3rem;
+  width: 2.3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.8rem;
+  background: linear-gradient(140deg, #5b61cf, #8b70d8);
+  color: #ffffff;
+  box-shadow: 0 7px 18px rgba(91, 97, 207, 0.22);
+}
+
+.login-wordmark-accent {
+  color: #6866cf;
+}
+
+.login-heading {
+  margin-top: 3.25rem;
+}
+
+.login-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #6666c8;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+}
+
+.login-heading h1 {
+  margin-top: 0.85rem;
+  color: #202039;
+  font-size: clamp(2rem, 3.4vw, 2.6rem);
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+
+.login-heading > p:last-child {
+  margin-top: 0.7rem;
+  color: #77768a;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.login-form {
+  margin-top: 2.25rem;
+}
+
+.login-field + .login-field {
+  margin-top: 1.4rem;
+}
+
+.login-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+  color: #37364d;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.login-field-label span {
+  color: #9998a8;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.login-field input {
+  width: 100%;
+  height: 3.25rem;
+  border: 1px solid #e6e5ee;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  padding: 0 1rem;
+  color: #25243b;
+  font-size: 0.87rem;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.login-field input::placeholder {
+  color: #aaa9b6;
+}
+
+.login-field input:hover {
+  border-color: #b7b6df;
+}
+
+.login-field input:focus {
+  outline: none;
+  border-color: #6866cf;
+  box-shadow: 0 0 0 4px rgba(91, 97, 207, 0.11);
+}
+
+.login-password-input {
+  position: relative;
+}
+
+.login-password-input input {
+  padding-right: 3.3rem;
+}
+
+.login-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  padding: 0.35rem;
+  color: #858496;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.login-password-toggle:hover {
+  background: #f3f2fb;
+  color: #5b61cf;
+}
+
+.login-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1.2rem;
+  color: #666579;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.login-remember input {
+  height: 1rem;
+  width: 1rem;
+  accent-color: #5b61cf;
+}
+
+.login-error {
+  margin-top: 1rem;
+  border: 1px solid #f1cbbd;
+  border-radius: 0.75rem;
+  background: #fff8f5;
+  padding: 0.75rem 0.9rem;
+  color: #a64e2a;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.login-submit {
+  display: flex;
+  width: 100%;
+  height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 1.55rem;
+  border: 0;
+  border-radius: 0.85rem;
+  background: linear-gradient(110deg, #5b61cf, #7770d6 58%, #9678d7);
+  box-shadow: 0 9px 22px rgba(91, 97, 207, 0.2);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.login-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(91, 97, 207, 0.27);
+}
+
+.login-submit:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.login-submit:focus-visible,
+.login-password-toggle:focus-visible {
+  outline: 2px solid #5b61cf;
+  outline-offset: 3px;
+}
+
+.login-spinner {
+  animation: login-spin 900ms linear infinite;
+}
+
+@keyframes login-spin {
+  to { transform: rotate(360deg); }
+}
+
+.login-security-note {
+  margin-top: 1.6rem;
+  color: #9a99a8;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.auth-loading {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #6866cf;
+  font-size: 0.9rem;
+}
+
+.workspace-loading {
+  display: grid;
+  min-height: 40vh;
+  place-items: center;
+  color: #6866cf;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 768px) {
+  .login-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .login-visual {
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .login-visual .corolla-stage {
+    height: min(65vh, 620px);
+    min-height: 420px;
+  }
+
+  .login-brand {
+    margin-top: -0.25rem;
+  }
+
+  .login-panel {
+    min-height: 100vh;
+    padding: 3rem clamp(2rem, 6vw, 6.5rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .login-heading {
+    margin-top: 2.25rem;
+  }
+
+  .login-panel {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-spinner {
+    animation: none;
+  }
+}

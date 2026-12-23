@@ -1,18 +1,22 @@
 // FinRecon — Minimal airy sticky header with theme toggle
 import React from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../hooks/useTheme';
+import { useAuth } from '../context/AuthContext';
 
 const ROUTE_TITLES = {
   '/': 'Dashboard',
   '/reconciliation': 'Reconciliation Ledger',
   '/exceptions': 'Exception Review',
   '/ai-insights': 'Insights',
+  '/ai-assistant': 'AI Assistant',
+  '/profile': 'Profile',
 };
 
 export default function Header({ onOpenMenu }) {
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
+  const { user } = useAuth();
   const title = ROUTE_TITLES[location.pathname] || 'Dashboard';
 
   return (
@@ -32,6 +36,18 @@ export default function Header({ onOpenMenu }) {
       </div>
 
       <div className="flex items-center gap-2.5 shrink-0">
+        <Link
+          to="/profile"
+          aria-label={`Profile: ${user?.username || 'Account'}`}
+          className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-page)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-ring"
+        >
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+            {(user?.username || '?').slice(0, 1).toUpperCase()}
+          </span>
+          <span className="max-w-[70px] truncate sm:max-w-none">
+            {user?.username || 'Account'}
+          </span>
+        </Link>
         <button
           type="button"
           onClick={toggleTheme}

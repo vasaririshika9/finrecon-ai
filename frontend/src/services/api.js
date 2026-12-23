@@ -2,13 +2,14 @@
 import axios from "axios";
 import { fallbackMetrics, fallbackResults, fallbackExceptions } from "../data/mockFallback";
 
-// Production Render Backend URL (override via VITE_API_URL; trailing slashes stripped)
-const RAW_API_URL = import.meta.env.VITE_API_URL || "https://clearledger-kxma.onrender.com";
+// Use the same-origin proxy by default; VITE_API_URL can still target another API.
+const RAW_API_URL = import.meta.env.VITE_API_URL || "/api";
 const API_BASE_URL = RAW_API_URL.trim().replace(/\/+$/, "");
 
 console.info("[FinRecon AI] API Base URL:", API_BASE_URL);
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -23,6 +24,16 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("finrecon:session-expired"));
+    }
+    return Promise.reject(error);
+  }
+);
+
 function tagFallbackArray(items) {
   const copy = items.map((item) => ({ ...item }));
   Object.defineProperty(copy, "isFallback", { value: true, enumerable: false });
@@ -34,6 +45,21 @@ function tagFallbackArray(items) {
 // ==========================================
 
 export const api = {
+  login: async (credentials) => {
+    const res = await apiClient.post("/auth/login", credentials);
+    return res.data;
+  },
+
+  getSession: async () => {
+    const res = await apiClient.get("/auth/me");
+    return res.data;
+  },
+
+  logout: async () => {
+    const res = await apiClient.post("/auth/logout");
+    return res.data;
+  },
+
   checkHealth: async () => {
     try {
       const res = await apiClient.get("/health");

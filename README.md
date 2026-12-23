@@ -7,6 +7,22 @@
 - **Backend API (Render):** https://clearledger-kxma.onrender.com
 - **API Docs (Swagger):** https://clearledger-kxma.onrender.com/docs
 
+## Sign-in and backend configuration
+
+The frontend uses a dedicated sign-in page and protects all dashboard routes. The FastAPI backend authenticates one environment-provisioned account and issues a signed, HttpOnly session cookie; it does not store passwords or expose credentials to the browser. The dashboard API endpoints require that session.
+
+Generate the account configuration locally from the backend directory:
+
+```powershell
+python generate_auth_config.py
+```
+
+Add the generated `FINRECON_USERNAME`, `FINRECON_PASSWORD_HASH`, and `FINRECON_SESSION_SECRET` values to the backend deployment's environment variables only. Do not put these values in frontend variables, commit them, or paste them into source files. Set `APP_ENV=production` in the production backend environment to enable Secure session cookies, and ensure `FRONTEND_URL` / `ALLOWED_ORIGINS` include the deployed frontend origin. For local development, the default allowlist includes the Vite origins on port 5173.
+
+The frontend sends API requests through a same-origin `/api` proxy (Vercel rewrite in `frontend/vercel.json`; Vite proxy locally). Set the Vercel `VITE_API_URL` environment variable to `/api` so browsers keep the HttpOnly session cookie on the frontend origin rather than treating it as a third-party cookie. For local development, run the FastAPI backend on `127.0.0.1:8000`.
+
+Deploy the backend authentication changes before using the new login page; the currently configured Render API must be updated with these backend changes and environment values. Username and password limits are both 10 characters as required by the login form.
+
 ## Overview of FinRecon AI 
 
 FinRecon AI is an AI-powered financial reconciliation platform designed to automate the comparison and validation of financial transactions across multiple data sources.

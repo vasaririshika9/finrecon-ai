@@ -15,12 +15,25 @@ Endpoints:
 """
 import os
 import json
+import time
 from typing import List
+from pydantic import BaseModel, Field
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
+from auth import (
+    MAX_CREDENTIAL_LENGTH,
+    REMEMBERED_SESSION_SECONDS,
+    SESSION_SECONDS,
+    authenticate,
+    clear_session_cookie,
+    create_session_token,
+    require_session,
+    set_session_cookie,
+    validate_request_origin,
+)
 from models import (
     ReconciliationResult,
     ExceptionRecord,
@@ -32,7 +45,7 @@ from models import (
     AskResponse,
 )
 
-load_dotenv()
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -42,6 +55,13 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=MAX_CREDENTIAL_LENGTH)
+    password: str = Field(min_length=1, max_length=MAX_CREDENTIAL_LENGTH)
+    remember_me: bool = False
+
 
 DEFAULT_ALLOWED_ORIGINS = [
     "https://finrecon-ai-beryl.vercel.app",
@@ -119,8 +139,41 @@ def health_check():
     return {"status": "ok", "message": "FinRecon AI backend is running"}
 
 
+@app.post("/auth/login", tags=["Authentication"])
+def login_endpoint(
+    payload: LoginRequest, request: Request, response: Response
+):
+    """Validate configured credentials and issue an HttpOnly signed session cookie."""
+    validate_request_origin(request)
+    username, secret = authenticate(payload.username, payload.password)
+    lifetime = REMEMBERED_SESSION_SECONDS if payload.remember_me else SESSION_SECONDS
+    expires_at = int(time.time()) + lifetime
+    token = create_session_token(username, expires_at, secret)
+    set_session_cookie(response, token, payload.remember_me)
+    response.headers["Cache-Control"] = "no-store"
+    return {"username": username}
+
+
+@app.get("/auth/me", tags=["Authentication"])
+def current_user_endpoint(
+    response: Response, username: str = Depends(require_session)
+):
+    """Return the identity associated with the active session cookie."""
+    response.headers["Cache-Control"] = "no-store"
+    return {"username": username}
+
+
+@app.post("/auth/logout", tags=["Authentication"])
+def logout_endpoint(request: Request, response: Response):
+    """Expire the browser's session cookie."""
+    validate_request_origin(request)
+    clear_session_cookie(response)
+    response.headers["Cache-Control"] = "no-store"
+    return {"message": "Logged out."}
+
+
 @app.post("/generate-data", response_model=GenerateDataResponse, tags=["Data Generation"])
-def generate_data_endpoint():
+def generate_data_endpoint(_: str = Depends(require_session)):
     """
     Automatically generate synthetic financial data:
     - internal_ledger.csv (~60 records)
@@ -141,7 +194,7 @@ def generate_data_endpoint():
 
 
 @app.post("/reconcile", response_model=ReconcileResponse, tags=["Reconciliation"])
-def reconcile_endpoint():
+def reconcile_endpoint(_: str = Depends(require_session)):
     """
     Run multi-level reconciliation engine across Ledger, Bank, and Gateway.
     Saves results and exceptions to the results/ directory.
@@ -168,7 +221,7 @@ def reconcile_endpoint():
 
 
 @app.get("/summary", response_model=SummaryResponse, tags=["Reconciliation"])
-def get_summary_endpoint():
+def get_summary_endpoint(_: str = Depends(require_session)):
     """Return cached reconciliation metrics and summary from reconciliation_results.json."""
     if not os.path.exists(RESULTS_JSON):
         raise HTTPException(
@@ -191,7 +244,7 @@ def get_summary_endpoint():
 
 
 @app.get("/results", response_model=List[ReconciliationResult], tags=["Reconciliation"])
-def get_results_endpoint():
+def get_results_endpoint(_: str = Depends(require_session)):
     """Return all reconciled transaction records with confidence scores and details."""
     if not os.path.exists(RESULTS_JSON):
         raise HTTPException(
@@ -206,7 +259,7 @@ def get_results_endpoint():
 
 
 @app.get("/exceptions", response_model=List[ExceptionRecord], tags=["Reconciliation"])
-def get_exceptions_endpoint():
+def get_exceptions_endpoint(_: str = Depends(require_session)):
     """
     Return unresolved transaction exceptions:
     - AMOUNT_MISMATCH
@@ -228,7 +281,7 @@ def get_exceptions_endpoint():
 
 
 @app.post("/ask", response_model=AskResponse, tags=["AI Analysis"])
-def ask_endpoint(request: AskRequest):
+def ask_endpoint(request: AskRequest, _: str = Depends(require_session)):
     """Ask natural-language questions to the Autonomous AI Finance Controller."""
     try:
         from ai_agent import ask_ai
